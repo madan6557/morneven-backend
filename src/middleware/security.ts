@@ -2,18 +2,23 @@ import compression from 'compression';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import { Express } from 'express';
+import { Express, Request } from 'express';
 import { env } from '../config/env.js';
+import { getRequestIp } from '../security/context.js';
 
 const isBotManagerPath = (path: string) => path.startsWith('/api/bot-manager') || path.startsWith('/v1/bot-manager');
 const isInternalMigrationPath = (path: string) =>
   path.startsWith('/api/settings/migration/') || path.startsWith('/v1/settings/migration/');
+
+const trustedIpKey = (req: Request) => getRequestIp(req) ?? 'unknown';
 
 export const globalRateLimiter = rateLimit({
   windowMs: env.rateLimitWindowMs,
   max: env.rateLimitMax,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  keyGenerator: (req) => trustedIpKey(req as Request),
   skip: (req) => isBotManagerPath(req.path) || isInternalMigrationPath(req.path),
   message: {
     success: false,
@@ -27,6 +32,8 @@ export const authRateLimiter = rateLimit({
   max: env.authRateLimitMax,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  keyGenerator: (req) => trustedIpKey(req as Request),
   message: {
     success: false,
     message: 'Too many authentication attempts, please try again later.',
@@ -36,9 +43,18 @@ export const authRateLimiter = rateLimit({
 
 export const applySecurityMiddleware = (app: Express) => {
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  app.set('trust proxy', env.trustProxyHops);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      hsts:
+        env.nodeEnv === 'production'
+          ? { maxAge: 31536000, includeSubDomains: true }
+          : false
+    })
+  );
   app.use(
     cors({
       origin: (origin, callback) => {
@@ -50,7 +66,7 @@ export const applySecurityMiddleware = (app: Express) => {
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'Idempotency-Key'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'Idempotency-Key', 'X-Turnstile-Token'],
       exposedHeaders: ['Content-Disposition']
     })
   );

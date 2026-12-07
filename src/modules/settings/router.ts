@@ -1884,19 +1884,31 @@ settingsRouter.get('/migration/assets', async (req, res) => {
   }
 });
 
-settingsRouter.post('/migration/receive', raw({ type: 'application/octet-stream', limit: '250mb' }), async (req, res) => {
-  try {
-    const migrationKey = req.header('x-migration-key');
-    requireMigrationKey(migrationKey);
-    if (!Buffer.isBuffer(req.body)) return fail(res, 422, 'Migration payload is required', 'VALIDATION_ERROR');
-    const payload = parseMigrationPayload(req.body);
-    await importMigrationDataset(payload.dataset);
-    const verification = await pullMigrationAssets(payload, migrationKey!);
-    return ok(res, verification);
-  } catch (error) {
-    return fail(res, 400, error instanceof Error ? error.message : 'Migration receive failed', 'MIGRATION_ERROR');
+settingsRouter.post(
+  '/migration/receive',
+  (req, res, next) => {
+    try {
+      requireMigrationKey(req.header('x-migration-key'));
+      next();
+    } catch (error) {
+      return fail(res, 403, error instanceof Error ? error.message : 'Forbidden', 'FORBIDDEN');
+    }
+  },
+  raw({ type: 'application/octet-stream', limit: '250mb' }),
+  async (req, res) => {
+    try {
+      const migrationKey = req.header('x-migration-key');
+      requireMigrationKey(migrationKey);
+      if (!Buffer.isBuffer(req.body)) return fail(res, 422, 'Migration payload is required', 'VALIDATION_ERROR');
+      const payload = parseMigrationPayload(req.body);
+      await importMigrationDataset(payload.dataset);
+      const verification = await pullMigrationAssets(payload, migrationKey!);
+      return ok(res, verification);
+    } catch (error) {
+      return fail(res, 400, error instanceof Error ? error.message : 'Migration receive failed', 'MIGRATION_ERROR');
+    }
   }
-});
+);
 
 settingsRouter.post('/migration/receive-backup', (req, res, next) => {
   try {

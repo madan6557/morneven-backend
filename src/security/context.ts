@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isIP } from 'node:net';
 import { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
@@ -28,18 +29,34 @@ export type SecurityContext = {
   signals: SecuritySignal[];
 };
 
+const normalizeIpToken = (raw?: string | string[] | null): string | undefined => {
+  if (!raw) return undefined;
+  const text = Array.isArray(raw) ? raw[0] : raw;
+  if (!text) return undefined;
+  const trimmed = text.trim().replace(/^::ffff:/i, '');
+  if (isIP(trimmed) !== 0) return trimmed;
+  return undefined;
+};
+
 export const hashSecurityValue = (value?: string | null) => {
   if (!value) return undefined;
   return createHash('sha256').update(`${env.securityHashPepper}:${value}`).digest('hex');
 };
 
+/**
+ * Extracts client IP safely without trusting attacker-spoofable leftmost X-Forwarded-For values.
+ * Behind Cloudflare Tunnel + Traefik, CF-Connecting-IP is authoritative when TRUST_CLOUDFLARE_PROXY=true.
+ */
 export const getRequestIp = (req: Request) => {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0]?.trim();
+  if (env.trustCloudflareProxy) {
+    const cfIp = normalizeIpToken(req.headers['cf-connecting-ip']);
+    if (cfIp) return cfIp;
   }
-  if (Array.isArray(forwarded) && forwarded[0]) return forwarded[0];
-  return req.ip || req.socket.remoteAddress || undefined;
+
+  const expressIp = normalizeIpToken(req.ip);
+  if (expressIp) return expressIp;
+
+  return normalizeIpToken(req.socket?.remoteAddress) ?? req.socket?.remoteAddress ?? undefined;
 };
 
 export const determineRouteGroup = (path: string) => {
@@ -81,7 +98,17 @@ export const createSecurityContext = (req: Request, res?: Response): SecurityCon
 };
 
 export const toSafeMetadata = (value: Record<string, unknown> = {}): Prisma.InputJsonValue => {
-  const redactedKeys = new Set(['password', 'newPassword', 'confirmPassword', 'token', 'refreshToken', 'authorization', 'cookie']);
+  const redactedKeys = new Set([
+    'password',
+    'newpassword',
+    'confirmpassword',
+    'token',
+    'refreshtoken',
+    'turnstiletoken',
+    'cf-turnstile-response',
+    'authorization',
+    'cookie'
+  ]);
 
   const redact = (input: unknown): unknown => {
     if (input === null || input === undefined) return input;

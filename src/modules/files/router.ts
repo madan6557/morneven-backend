@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { randomUUID } from 'crypto';
+import { Role } from '@prisma/client';
 import { z } from 'zod';
-import { auth } from '../../middleware/auth.js';
+import { auth, hasPl7MaintenanceAccess } from '../../middleware/auth.js';
 import { uploadSingle } from '../../middleware/upload.js';
 import { readFileWithMetadataFromStorage, saveFileToStorage } from '../../config/storage.js';
 import { env } from '../../config/env.js';
@@ -11,6 +12,41 @@ import { scanUploadBuffer } from '../../security/files/scanner.js';
 import { recordSecurityEvent } from '../../security/audit/events.js';
 
 export const filesRouter = Router();
+
+const REGULAR_UPLOAD_FOLDERS = new Set(['uploads', 'chat']);
+const ADMIN_ONLY_FOLDERS = new Set(['bot-manager', 'exports']);
+const STAFF_UPLOAD_FOLDERS = new Set(['gallery', 'lore', 'projects', 'news', 'map']);
+
+type DailyQuota = {
+  dayKey: string;
+  count: number;
+  bytes: number;
+};
+
+const userUploadQuota = new Map<string, DailyQuota>();
+let activeUploads = 0;
+
+const todayKey = () => new Date().toISOString().slice(0, 10);
+
+const checkAndReserveDailyQuota = (userId: string, incomingBytes: number): { allowed: boolean; reason?: string } => {
+  const key = todayKey();
+  const maxBytes = env.maxDailyUploadMb * 1024 * 1024;
+  let quota = userUploadQuota.get(userId);
+  if (!quota || quota.dayKey !== key) {
+    if (userUploadQuota.size > 4000) userUploadQuota.clear();
+    quota = { dayKey: key, count: 0, bytes: 0 };
+  }
+  if (quota.count + 1 > env.maxDailyUploadCount) {
+    return { allowed: false, reason: `Daily upload count limit (${env.maxDailyUploadCount}) reached` };
+  }
+  if (quota.bytes + incomingBytes > maxBytes) {
+    return { allowed: false, reason: `Daily upload volume limit (${env.maxDailyUploadMb} MB) reached` };
+  }
+  quota.count += 1;
+  quota.bytes += incomingBytes;
+  userUploadQuota.set(userId, quota);
+  return { allowed: true };
+};
 
 const querySchema = z.object({
   folder: z
@@ -41,23 +77,80 @@ const shouldForceDownload = (contentType?: string) => {
   return activeContentTypes.has(type);
 };
 
+const canUploadToFolder = (user: Express.Request['user'], folder: string): boolean => {
+  if (!user || user.role === Role.guest) return false;
+  if (hasPl7MaintenanceAccess(user)) return true;
+  if (ADMIN_ONLY_FOLDERS.has(folder)) return false;
+  if (STAFF_UPLOAD_FOLDERS.has(folder)) return user.level >= 6;
+  return REGULAR_UPLOAD_FOLDERS.has(folder);
+};
+
 filesRouter.post('/upload', auth, (req, res) => {
+  if (!req.user || req.user.role === Role.guest) {
+    void recordSecurityEvent(req, {
+      action: 'file.upload.blocked',
+      severity: 'medium',
+      decision: 'deny',
+      resource: 'FileUpload',
+      metadata: { reason: 'guest-upload-denied' }
+    });
+    return fail(res, 403, 'Authenticated member account is required to upload files', 'FORBIDDEN');
+  }
+
+  const parsedQuery = querySchema.safeParse(req.query);
+  if (!parsedQuery.success) {
+    return fail(res, 400, 'Validation failed', 'VALIDATION_ERROR', parsedQuery.error.flatten());
+  }
+
+  const folder = parsedQuery.data.folder ?? 'uploads';
+  if (!canUploadToFolder(req.user, folder)) {
+    void recordSecurityEvent(req, {
+      action: 'file.upload.blocked',
+      severity: 'high',
+      decision: 'deny',
+      resource: 'FileUpload',
+      metadata: { folder, reason: 'folder-acl-denied' }
+    });
+    return fail(res, 403, `Upload to folder '${folder}' requires elevated permissions`, 'FORBIDDEN');
+  }
+
+  if (activeUploads >= env.maxConcurrentUploads) {
+    return fail(res, 503, 'Upload service busy, please retry shortly', 'UPLOAD_BUSY');
+  }
+
+  // Extend request timeout ONLY for authenticated, ACL-approved upload stream
+  req.setTimeout(10 * 60 * 1000);
+  activeUploads += 1;
+
   uploadSingle(req, res, async (err) => {
-    if (err) {
-      return fail(res, 400, 'Upload failed', 'UPLOAD_ERROR', err.message);
-    }
-
-    if (!req.file) {
-      return fail(res, 400, 'File is required', 'VALIDATION_ERROR');
-    }
-
-    const parsedQuery = querySchema.safeParse(req.query);
-    if (!parsedQuery.success) {
-      return fail(res, 400, 'Validation failed', 'VALIDATION_ERROR', parsedQuery.error.flatten());
-    }
-
     try {
-      const folder = parsedQuery.data.folder ?? 'uploads';
+      if (err) {
+        return fail(res, 400, 'Upload failed', 'UPLOAD_ERROR', err.message);
+      }
+
+      if (!req.file) {
+        return fail(res, 400, 'File is required', 'VALIDATION_ERROR');
+      }
+
+      const isElevated = hasPl7MaintenanceAccess(req.user!) || req.user!.level >= 6;
+      if (!isElevated) {
+        const regularMaxBytes = Math.min(env.maxUploadMb, 10) * 1024 * 1024;
+        if (req.file.size > regularMaxBytes) {
+          return fail(res, 413, `File exceeds standard account limit (${Math.min(env.maxUploadMb, 10)} MB)`, 'FILE_TOO_LARGE');
+        }
+        const quota = checkAndReserveDailyQuota(req.user!.id, req.file.size);
+        if (!quota.allowed) {
+          void recordSecurityEvent(req, {
+            action: 'file.upload.blocked',
+            severity: 'medium',
+            decision: 'deny',
+            resource: 'FileUpload',
+            metadata: { reason: quota.reason }
+          });
+          return fail(res, 429, quota.reason ?? 'Daily upload quota exceeded', 'UPLOAD_QUOTA_EXCEEDED');
+        }
+      }
+
       const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
       if (!safeName || safeName === '.' || safeName === '..') {
         return fail(res, 400, 'Invalid file name', 'VALIDATION_ERROR');
@@ -70,7 +163,7 @@ filesRouter.post('/upload', auth, (req, res) => {
       });
 
       if (scan.verdict === 'blocked' || scan.verdict === 'quarantined') {
-        await recordSecurityEvent(req, {
+        void recordSecurityEvent(req, {
           action: 'file.upload.blocked',
           severity: scan.verdict === 'quarantined' ? 'high' : 'medium',
           decision: 'deny',
@@ -105,6 +198,8 @@ filesRouter.post('/upload', auth, (req, res) => {
       });
     } catch (error) {
       return fail(res, 500, 'Storage upload failed', 'STORAGE_ERROR', (error as Error).message);
+    } finally {
+      activeUploads = Math.max(0, activeUploads - 1);
     }
   });
 });
@@ -120,11 +215,17 @@ filesRouter.get('/object', auth, async (req, res) => {
     return fail(res, 400, 'Invalid object path', 'VALIDATION_ERROR');
   }
 
+  const topFolder = objectPath.split('/')[0] ?? '';
+  if (ADMIN_ONLY_FOLDERS.has(topFolder) && (!req.user || !hasPl7MaintenanceAccess(req.user))) {
+    return fail(res, 403, 'Access to restricted storage folder denied', 'FORBIDDEN');
+  }
+
   try {
     const file = await readFileWithMetadataFromStorage(objectPath);
     const shouldDownload = /^(1|true)$/i.test(parsedQuery.data.download ?? '');
     const forceDownload = shouldForceDownload(file.contentType);
-    const filename = objectPath.split('/').pop() ?? 'file';
+    const rawFilename = objectPath.split('/').pop() ?? 'file';
+    const safeFilename = rawFilename.replace(/["\\\r\n]/g, '_');
 
     res.setHeader('Content-Type', forceDownload ? 'application/octet-stream' : file.contentType ?? 'application/octet-stream');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -141,7 +242,7 @@ filesRouter.get('/object', auth, async (req, res) => {
     }
     res.setHeader('Cache-Control', 'private, max-age=3600, stale-while-revalidate=86400');
     if (shouldDownload || forceDownload) {
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
     }
 
     return res.status(200).send(file.buffer);
