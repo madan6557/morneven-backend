@@ -122,6 +122,7 @@ newsRouter.delete('/:id', auth, allow(canWriteNews), async (req, res) => {
 
   await prisma.$transaction(async (tx) => {
     await tx.newsAttachment.deleteMany({ where: { newsId: req.params.id } });
+    await tx.contentLayout.deleteMany({ where: { entityId: req.params.id, kind: 'news' } });
     await tx.news.delete({ where: { id: req.params.id } });
   });
   await cleanupUnreferencedStoragePaths(previousPaths);

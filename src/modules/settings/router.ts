@@ -421,7 +421,7 @@ const collectBackupMediaPathSets = async (): Promise<Record<BackupMediaSource, S
     botManagerFiles,
     loreItems,
     docs,
-    storageObjects
+    storageObjects, contentLayouts, workspaces, workspaceRevisions
   ] = await Promise.all([
     prisma.chatMessage.findMany({ select: { attachments: true } }),
     prisma.galleryItem.findMany({ include: { tags: true } }),
@@ -432,9 +432,22 @@ const collectBackupMediaPathSets = async (): Promise<Record<BackupMediaSource, S
     prisma.botManagerIdentityFile.findMany(),
     prisma.loreItem.findMany(),
     prisma.entityDoc.findMany(),
-    listStorageObjects()
+    listStorageObjects(),
+    prisma.contentLayout.findMany(),
+    prisma.projectWorkspace.findMany(),
+    prisma.projectWorkspaceRevision.findMany()
   ]);
 
+  const layoutSources: Record<string, BackupMediaSource> = {
+    project: 'projects', characters: 'characters', places: 'places', tech: 'technology',
+    creatures: 'creatures', events: 'events', other: 'other', gallery: 'gallery', news: 'news'
+  };
+  for (const layout of contentLayouts) {
+    const source = layoutSources[layout.kind];
+    if (source) addPathSetValue(sets[source], [layout.draft, layout.published]);
+  }
+  for (const workspace of workspaces) addPathSetValue(sets.projects, [workspace.data, workspace.published]);
+  for (const revision of workspaceRevisions) addPathSetValue(sets.projects, revision.data);
   for (const message of chatMessages) addPathSetValue(sets.chat, message.attachments);
   for (const item of galleryItems) addPathSetValue(sets.gallery, item);
   for (const project of projects) addPathSetValue(sets.projects, project);
