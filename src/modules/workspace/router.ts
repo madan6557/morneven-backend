@@ -261,7 +261,7 @@ function preserveHiddenReferences(next: WorkData, previous: WorkData, available:
           const keys = new Set(Array.isArray(rendered) ? rendered.map(resourceKey) : []);
           const inaccessible = prior.filter((ref) => !keys.has(resourceKey(ref)));
           const edited = cells[field.id];
-          if (inaccessible.length && field.multiple === false && !Array.isArray(edited)) cells[field.id] = inaccessible.slice(0, 1);
+          if (inaccessible.length && field.multiple === false && (!Array.isArray(edited) || edited.length === 0)) cells[field.id] = inaccessible.slice(0, 1);
           if (inaccessible.length && field.multiple !== false) cells[field.id] = [...(Array.isArray(edited) ? edited : []), ...inaccessible].slice(0, 30);
         }
         return { ...record, cells };
