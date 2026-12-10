@@ -214,6 +214,7 @@ projectsRouter.delete('/:id', auth, allow((u) => u.level === 7), async (req, res
 
   await prisma.$transaction(async (tx) => {
     await tx.comment.deleteMany({ where: { entityType: EntityType.project, entityId: req.params.id } });
+    await tx.contentLayout.deleteMany({ where: { entityId: req.params.id, kind: 'project' } });
     await tx.project.delete({ where: { id: req.params.id } });
     await appendSyncChange(tx, { entity: 'project', id: req.params.id, action: 'delete', record: null, actorId: req.user!.id });
     await writeAudit(tx, { actor: req.user!.username, action: 'project.delete', entity: 'Project', entityId: req.params.id });

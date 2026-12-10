@@ -178,6 +178,7 @@ model Project {
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
   patches     ProjectPatch[]
+  workspace   ProjectWorkspace?
 }
 
 model ProjectPatch {
@@ -856,4 +857,52 @@ model PasswordResetRequest {
 
   @@index([targetUserId, status])
   @@index([status, createdAt])
+}
+
+model ContentLayout {
+  kind      String
+  entityId  String
+  revision  Int      @default(0)
+  draft     Json
+  published Json?
+  updatedAt DateTime @updatedAt
+
+  @@id([kind, entityId])
+}
+
+model ProjectWorkspace {
+  projectId String   @id
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  ownerId   String
+  revision  Int      @default(0)
+  data      Json
+  people    Json     @default("[]")
+  teams     Json     @default("[]")
+  published Json     @default("[]")
+  updatedAt DateTime @updatedAt
+  revisions ProjectWorkspaceRevision[]
+  comments  ProjectWorkspaceComment[]
+}
+
+model ProjectWorkspaceRevision {
+  projectId String
+  revision  Int
+  actor     String
+  action    String
+  data      Json
+  createdAt DateTime @default(now())
+  workspace ProjectWorkspace @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+
+  @@id([projectId, revision])
+}
+
+model ProjectWorkspaceComment {
+  id        String   @id @default(uuid())
+  projectId String
+  author    String
+  body      String
+  createdAt DateTime @default(now())
+  workspace ProjectWorkspace @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
 }

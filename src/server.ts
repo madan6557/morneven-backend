@@ -25,6 +25,7 @@ import { securityRouter } from './modules/security/router.js';
 import { activityRouter } from './modules/activity/router.js';
 import { botManagerRouter } from './modules/bot-manager/router.js';
 import { syncRouter } from './modules/sync/router.js';
+import { workspaceRouter } from './modules/workspace/router.js';
 import { attachRealtimeWebSocket } from './realtime/websocket.js';
 import {
   flushSecurityEvents,
@@ -120,6 +121,7 @@ const mountApiRoutes = (base: string) => {
   app.use(`${base}/lore`, securityLimiters.api, publicEdgeCache, loreRouter);
   app.use(`${base}/gallery`, securityLimiters.api, publicEdgeCache, galleryRouter);
   app.use(`${base}/sync`, securityLimiters.api, syncRouter);
+  app.use(`${base}/workspaces`, securityLimiters.api, workspaceRouter);
   app.use(`${base}/map`, securityLimiters.publicRead, publicEdgeCache, mapRouter);
   app.use(`${base}/personnel`, securityLimiters.api, personnelRouter);
   app.use(`${base}/settings/migration`, securityLimiters.migration);

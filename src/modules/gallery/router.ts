@@ -248,6 +248,7 @@ galleryRouter.delete('/:id', auth, async (req, res) => {
     await tx.comment.deleteMany({ where: { entityType: EntityType.gallery, entityId: req.params.id } });
     await tx.contentReaction.deleteMany({ where: { entityType: EntityType.gallery, entityId: req.params.id } });
     await tx.contentMetric.deleteMany({ where: { entityType: EntityType.gallery, entityId: req.params.id } });
+    await tx.contentLayout.deleteMany({ where: { entityId: req.params.id, kind: 'gallery' } });
     await tx.galleryItem.delete({ where: { id: req.params.id } });
     await appendSyncChange(tx, { entity: 'gallery', id: req.params.id, action: 'delete', record: null, actorId: req.user!.id });
     await writeAudit(tx, { actor: req.user!.username, action: 'gallery.delete', entity: 'GalleryItem', entityId: req.params.id });

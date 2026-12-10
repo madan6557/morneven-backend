@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
-    "test": "tsx --test src/scheduler/index.test.ts src/utils/zip.test.ts src/utils/data-contract.test.ts src/modules/files/object-path.test.ts src/security/files/scanner.test.ts src/security/hardening.test.ts",
+    "test": "tsx --test src/scheduler/index.test.ts src/utils/zip.test.ts src/utils/data-contract.test.ts src/modules/files/object-path.test.ts src/security/files/scanner.test.ts src/security/hardening.test.ts src/modules/workspace/contracts.test.ts",
     "start": "node dist/src/server.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

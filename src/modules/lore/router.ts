@@ -308,6 +308,7 @@ loreRouter.delete('/:category/:id', auth, async (req, res) => {
     await tx.comment.deleteMany({ where: { entityType, entityId: req.params.id } });
     await tx.contentReaction.deleteMany({ where: { entityType, entityId: req.params.id } });
     await tx.contentMetric.deleteMany({ where: { entityType, entityId: req.params.id } });
+    await tx.contentLayout.deleteMany({ where: { entityId: req.params.id } });
     await tx.loreItem.delete({ where: { id: req.params.id } });
     await appendSyncChange(tx, { entity: 'lore', id: req.params.id, action: 'delete', record: null, actorId: req.user!.id });
     await writeAudit(tx, { actor: req.user!.username, action: 'lore.delete', entity: 'LoreItem', entityId: req.params.id });

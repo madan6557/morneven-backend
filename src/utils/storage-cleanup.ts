@@ -218,7 +218,7 @@ export const collectReferencedStoragePaths = async (): Promise<Set<string>> => {
     botManagerIdentities,
     botManagerFiles,
     botManagerBackupJobs,
-    storageObjects
+    storageObjects, contentLayouts, workspaces, workspaceRevisions
   ] = await Promise.all([
     prisma.project.findMany({ select: { thumbnail: true, docs: true, meta: true } }),
     prisma.loreItem.findMany({ select: { id: true, category: true, thumbnail: true, metadata: true } }),
@@ -231,7 +231,10 @@ export const collectReferencedStoragePaths = async (): Promise<Set<string>> => {
     prisma.botManagerIdentity.findMany({ select: { profileImageObjectPath: true, profileImageUrl: true } }),
     prisma.botManagerIdentityFile.findMany({ select: { objectPath: true } }),
     prisma.botManagerBackupJob.findMany({ where: { expiresAt: { gt: new Date() } }, select: { artifactPath: true, artifactUrl: true } }),
-    listStorageObjects()
+    listStorageObjects(),
+    prisma.contentLayout.findMany({ select: { draft: true, published: true } }),
+    prisma.projectWorkspace.findMany({ select: { data: true, published: true } }),
+    prisma.projectWorkspaceRevision.findMany({ select: { data: true } })
   ]);
 
   const docsByEntity = new Map<string, Array<{ url: string; thumbnail?: string | null }>>();
@@ -241,6 +244,22 @@ export const collectReferencedStoragePaths = async (): Promise<Set<string>> => {
   }
 
   const paths = new Set<string>();
+  const addWorkspaceAsset = (value: unknown): void => {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      for (const item of value) addWorkspaceAsset(item);
+      return;
+    }
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'url') {
+        const path = extractStorageObjectPath(child);
+        if (path) paths.add(path);
+      } else {
+        addWorkspaceAsset(child);
+      }
+    }
+  };
+  addWorkspaceAsset([contentLayouts, workspaces, workspaceRevisions]);
 
   for (const project of projects) {
     for (const entry of collectProjectStoragePaths(project)) {

@@ -102,6 +102,10 @@ export type MigrationDataset = {
   siteVisitEvents: Awaited<ReturnType<typeof prisma.siteVisitEvent.findMany>>;
   refreshTokens: Awaited<ReturnType<typeof prisma.refreshToken.findMany>>;
   projects: Awaited<ReturnType<typeof prisma.project.findMany>>;
+  contentLayouts: Awaited<ReturnType<typeof prisma.contentLayout.findMany>>;
+  projectWorkspaces: Awaited<ReturnType<typeof prisma.projectWorkspace.findMany>>;
+  projectWorkspaceRevisions: Awaited<ReturnType<typeof prisma.projectWorkspaceRevision.findMany>>;
+  projectWorkspaceComments: Awaited<ReturnType<typeof prisma.projectWorkspaceComment.findMany>>;
   projectPatches: Awaited<ReturnType<typeof prisma.projectPatch.findMany>>;
   news: Awaited<ReturnType<typeof prisma.news.findMany>>;
   newsAttachments: Awaited<ReturnType<typeof prisma.newsAttachment.findMany>>;
@@ -168,7 +172,11 @@ const LEGACY_EMPTY_TABLE_KEYS = new Set<MigrationTableKey>([
   'botManagerProviderAccounts',
   'scheduledTasks',
   'scheduledTaskRuns',
-  'runtimeControlStates'
+  'runtimeControlStates',
+  'contentLayouts',
+  'projectWorkspaces',
+  'projectWorkspaceRevisions',
+  'projectWorkspaceComments'
 ]);
 
 type MigrationTableContract = {
@@ -197,6 +205,10 @@ export const MIGRATION_TABLES: MigrationTableContract[] = [
   { key: 'botManagerBackupJobs', sqlTable: 'BotManagerBackupJob', findMany: () => prisma.botManagerBackupJob.findMany({ where: activeArtifactWhere() }), count: () => prisma.botManagerBackupJob.count({ where: activeArtifactWhere() }), deleteMany: (tx) => tx.botManagerBackupJob.deleteMany(), createMany: (tx, rows) => tx.botManagerBackupJob.createMany({ data: rows }) },
   { key: 'refreshTokens', sqlTable: 'RefreshToken', findMany: () => prisma.refreshToken.findMany(), count: () => prisma.refreshToken.count(), deleteMany: (tx) => tx.refreshToken.deleteMany(), createMany: (tx, rows) => tx.refreshToken.createMany({ data: rows }) },
   { key: 'projects', sqlTable: 'Project', findMany: () => prisma.project.findMany(), count: () => prisma.project.count(), deleteMany: (tx) => tx.project.deleteMany(), createMany: (tx, rows) => tx.project.createMany({ data: rows }) },
+  { key: 'contentLayouts', sqlTable: 'ContentLayout', findMany: () => prisma.contentLayout.findMany(), count: () => prisma.contentLayout.count(), deleteMany: (tx) => tx.contentLayout.deleteMany(), createMany: (tx, rows) => tx.contentLayout.createMany({ data: rows }) },
+  { key: 'projectWorkspaces', sqlTable: 'ProjectWorkspace', findMany: () => prisma.projectWorkspace.findMany(), count: () => prisma.projectWorkspace.count(), deleteMany: (tx) => tx.projectWorkspace.deleteMany(), createMany: (tx, rows) => tx.projectWorkspace.createMany({ data: rows }) },
+  { key: 'projectWorkspaceRevisions', sqlTable: 'ProjectWorkspaceRevision', findMany: () => prisma.projectWorkspaceRevision.findMany(), count: () => prisma.projectWorkspaceRevision.count(), deleteMany: (tx) => tx.projectWorkspaceRevision.deleteMany(), createMany: (tx, rows) => tx.projectWorkspaceRevision.createMany({ data: rows }) },
+  { key: 'projectWorkspaceComments', sqlTable: 'ProjectWorkspaceComment', findMany: () => prisma.projectWorkspaceComment.findMany(), count: () => prisma.projectWorkspaceComment.count(), deleteMany: (tx) => tx.projectWorkspaceComment.deleteMany(), createMany: (tx, rows) => tx.projectWorkspaceComment.createMany({ data: rows }) },
   { key: 'projectPatches', sqlTable: 'ProjectPatch', findMany: () => prisma.projectPatch.findMany(), count: () => prisma.projectPatch.count(), deleteMany: (tx) => tx.projectPatch.deleteMany(), createMany: (tx, rows) => tx.projectPatch.createMany({ data: rows }) },
   { key: 'news', sqlTable: 'News', findMany: () => prisma.news.findMany(), count: () => prisma.news.count(), deleteMany: (tx) => tx.news.deleteMany(), createMany: (tx, rows) => tx.news.createMany({ data: rows }) },
   { key: 'newsAttachments', sqlTable: 'NewsAttachment', findMany: () => prisma.newsAttachment.findMany(), count: () => prisma.newsAttachment.count(), deleteMany: (tx) => tx.newsAttachment.deleteMany(), createMany: (tx, rows) => tx.newsAttachment.createMany({ data: rows }) },
@@ -521,6 +533,11 @@ export const importMigrationDataset = async (rawDataset: Partial<MigrationDatase
 
 const jsonColumns = new Set([
   'metadata',
+  'draft',
+  'published',
+  'data',
+  'people',
+  'teams',
   'docs',
   'meta',
   'itemLimits',
