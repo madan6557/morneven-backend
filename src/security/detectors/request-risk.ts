@@ -40,14 +40,40 @@ const flattenForScan = (value: unknown, maxLength = 12000): string => {
 
 const matchAny = (text: string, patterns: RegExp[]) => patterns.some((pattern) => pattern.test(text));
 
+export const normalizeForInspection = (raw: string): string => {
+  let text = raw;
+  // Two-pass safe URL decoding to expose double-encoded payloads (%2527, %252e%252e%252f)
+  for (let pass = 0; pass < 2; pass += 1) {
+    if (!text.includes('%')) break;
+    try {
+      const decoded = decodeURIComponent(text);
+      if (decoded === text) break;
+      text = decoded;
+    } catch {
+      // Partial decode for malformed sequences containing valid %XX tokens
+      const partial = text.replace(/%([0-9a-fA-F]{2})/g, (_m, hex: string) =>
+        String.fromCharCode(parseInt(hex, 16))
+      );
+      if (partial === text) break;
+      text = partial;
+    }
+  }
+  // Unicode NFKC normalization (exposes fullwidth ＜script＞), strip null bytes & SQL inline comments (UNI/**/ON)
+  return text
+    .normalize('NFKC')
+    .replace(/\u0000/g, '')
+    .replace(/\/\*[\s\S]{0,64}?\*\//g, '');
+};
+
 export const evaluateRequestRisk = (req: Request) => {
   const signals: SecuritySignal[] = [];
-  const scanText = [
+  const rawText = [
     req.originalUrl,
     flattenForScan(req.query),
     flattenForScan(req.params),
     flattenForScan(req.body)
   ].join('\n');
+  const scanText = `${rawText}\n${normalizeForInspection(rawText)}`;
 
   if (matchAny(scanText, SQLI_PATTERNS)) {
     signals.push({ key: 'injection.sql', severity: 'high', score: 45, detail: 'SQL injection probe pattern' });

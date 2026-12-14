@@ -58,3 +58,24 @@ test('in-memory LRU active defense auto-bans after repeated strikes without DB h
   banSubjectInMemory({ subjectType: 'ip', subjectHash: directHash, reason: 'Manual RAM ban', ttlMs: 60_000 });
   assert.ok(findActiveBlockInMemory('ip', directHash));
 });
+
+test('evaluateRequestRisk catches double-encoded SQLi, SQL comment obfuscation, and fullwidth Unicode XSS', async () => {
+  const { evaluateRequestRisk } = await import('./detectors/request-risk.js');
+  const makeReq = (originalUrl: string, body: unknown = {}) =>
+    ({
+      originalUrl,
+      query: {},
+      params: {},
+      body,
+      header: () => undefined
+    }) as unknown as Request;
+
+  const doubleEncoded = evaluateRequestRisk(makeReq('/api/news?q=%2527%2520OR%25201%253D1'));
+  assert.ok(doubleEncoded.signals.some((s) => s.key === 'injection.sql'), 'Expected double-encoded SQLi detection');
+
+  const sqlComment = evaluateRequestRisk(makeReq('/api/news', { q: 'UNI/**/ON SEL/**/ECT * FROM users' }));
+  assert.ok(sqlComment.signals.some((s) => s.key === 'injection.sql'), 'Expected SQL comment-obfuscated UNION SELECT detection');
+
+  const fullwidthXss = evaluateRequestRisk(makeReq('/api/chat', { text: '\uFF1Cscript\uFF1Ealert(1)\uFF1C/script\uFF1E' }));
+  assert.ok(fullwidthXss.signals.some((s) => s.key === 'injection.xss'), 'Expected fullwidth Unicode XSS detection');
+});

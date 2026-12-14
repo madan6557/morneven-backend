@@ -1,5 +1,5 @@
-import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { Storage } from '@google-cloud/storage';
+import type { S3Client } from '@aws-sdk/client-s3';
+import type { Storage } from '@google-cloud/storage';
 import { mkdir, readdir, rm, stat, writeFile } from 'fs/promises';
 import { webcrypto } from 'node:crypto';
 import path from 'path';
@@ -14,18 +14,13 @@ if (!globalThis.crypto) {
 }
 
 let storageClient: Storage | null = null;
-let s3Client: any = null;
+let s3Client: S3Client | null = null;
 
-const getStorageClient = () => {
-  if (!storageClient) {
-    storageClient = new Storage({ projectId: env.gcsProjectId || undefined });
-  }
-  return storageClient;
-};
-
-const getS3Client = () => {
+// The home server uses local files. Load cloud SDKs only on the selected driver's first I/O.
+const getS3 = async () => {
+  const sdk = await import('@aws-sdk/client-s3');
   if (!s3Client) {
-    s3Client = new S3Client({
+    s3Client = new sdk.S3Client({
       region: env.s3Region ?? 'auto',
       endpoint: env.s3Endpoint,
       forcePathStyle: env.s3ForcePathStyle,
@@ -35,7 +30,7 @@ const getS3Client = () => {
           : undefined
     });
   }
-  return s3Client;
+  return { client: s3Client, sdk };
 };
 
 type SaveFileInput = {
@@ -70,11 +65,15 @@ export type StorageObjectEntry = {
   lastModified?: Date;
 };
 
-const getStorageBucket = () => {
+const getStorageBucket = async () => {
   if (!env.gcsBucketName) {
     throw new Error('GCS_BUCKET_NAME is required when STORAGE_DRIVER=gcs');
   }
-  return getStorageClient().bucket(env.gcsBucketName);
+  if (!storageClient) {
+    const { Storage } = await import('@google-cloud/storage');
+    storageClient ??= new Storage({ projectId: env.gcsProjectId || undefined });
+  }
+  return storageClient.bucket(env.gcsBucketName);
 };
 
 const getS3BucketName = () => {
@@ -130,8 +129,9 @@ export const saveFileToStorage = async (input: SaveFileInput): Promise<SaveFileR
 
   if (env.storageDriver === 's3') {
     const bucketName = getS3BucketName();
-    await getS3Client().send(
-      new PutObjectCommand({
+    const { client, sdk } = await getS3();
+    await client.send(
+      new sdk.PutObjectCommand({
         Bucket: bucketName,
         Key: input.objectPath,
         Body: input.buffer,
@@ -146,7 +146,7 @@ export const saveFileToStorage = async (input: SaveFileInput): Promise<SaveFileR
     };
   }
 
-  const bucket = getStorageBucket();
+  const bucket = await getStorageBucket();
   const file = bucket.file(input.objectPath);
   await file.save(input.buffer, {
     metadata: { contentType: input.contentType },
@@ -183,8 +183,9 @@ export const readFileWithMetadataFromStorage = async (objectPath: string): Promi
 
   if (env.storageDriver === 's3') {
     const bucketName = getS3BucketName();
-    const response = await getS3Client().send(
-      new GetObjectCommand({
+    const { client, sdk } = await getS3();
+    const response = await client.send(
+      new sdk.GetObjectCommand({
         Bucket: bucketName,
         Key: objectPath
       })
@@ -200,7 +201,7 @@ export const readFileWithMetadataFromStorage = async (objectPath: string): Promi
     };
   }
 
-  const bucket = getStorageBucket();
+  const bucket = await getStorageBucket();
   const file = bucket.file(objectPath);
   const [[buffer], [metadata]] = await Promise.all([file.download(), file.getMetadata()]);
   return {
@@ -233,8 +234,9 @@ export const createReadStreamFromStorage = async (objectPath: string): Promise<R
 
   if (env.storageDriver === 's3') {
     const bucketName = getS3BucketName();
-    const response = await getS3Client().send(
-      new GetObjectCommand({
+    const { client, sdk } = await getS3();
+    const response = await client.send(
+      new sdk.GetObjectCommand({
         Bucket: bucketName,
         Key: objectPath
       })
@@ -247,7 +249,7 @@ export const createReadStreamFromStorage = async (objectPath: string): Promise<R
     };
   }
 
-  const bucket = getStorageBucket();
+  const bucket = await getStorageBucket();
   const file = bucket.file(objectPath);
   const [metadata] = await file.getMetadata();
   return {
@@ -287,12 +289,13 @@ export const listStorageObjects = async (): Promise<StorageObjectEntry[]> => {
 
   if (env.storageDriver === 's3') {
     const bucketName = getS3BucketName();
+    const { client, sdk } = await getS3();
     const entries: StorageObjectEntry[] = [];
     let continuationToken: string | undefined;
 
     do {
-      const response = await getS3Client().send(
-        new ListObjectsV2Command({
+      const response = await client.send(
+        new sdk.ListObjectsV2Command({
           Bucket: bucketName,
           ContinuationToken: continuationToken
         })
@@ -313,7 +316,7 @@ export const listStorageObjects = async (): Promise<StorageObjectEntry[]> => {
     return entries;
   }
 
-  const bucket = getStorageBucket();
+  const bucket = await getStorageBucket();
   const [files] = await bucket.getFiles();
   return files
     .map((file) => ({
@@ -334,8 +337,9 @@ export const deleteFileFromStorage = async (objectPath: string): Promise<void> =
 
   if (env.storageDriver === 's3') {
     const bucketName = getS3BucketName();
-    await getS3Client().send(
-      new DeleteObjectCommand({
+    const { client, sdk } = await getS3();
+    await client.send(
+      new sdk.DeleteObjectCommand({
         Bucket: bucketName,
         Key: objectPath
       })
@@ -343,6 +347,6 @@ export const deleteFileFromStorage = async (objectPath: string): Promise<void> =
     return;
   }
 
-  const bucket = getStorageBucket();
+  const bucket = await getStorageBucket();
   await bucket.file(objectPath).delete({ ignoreNotFound: true });
 };

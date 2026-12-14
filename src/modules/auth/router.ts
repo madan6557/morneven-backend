@@ -179,9 +179,9 @@ const issueTokens = async (
   const token = jwt.sign(
     { sub: user.id, username: user.username, role: user.role, level: user.level, track: user.track, sid: sessionId },
     env.jwtAccessSecret,
-    { expiresIn: '1h' }
+    { algorithm: 'HS256', expiresIn: '1h' }
   );
-  const refreshToken = jwt.sign({ sub: user.id, sid: sessionId }, env.jwtRefreshSecret, { expiresIn: '7d' });
+  const refreshToken = jwt.sign({ sub: user.id, sid: sessionId }, env.jwtRefreshSecret, { algorithm: 'HS256', expiresIn: '7d' });
   const stored = await prisma.refreshToken.create({
     data: {
       token: hashRefreshToken(refreshToken),
@@ -229,6 +229,7 @@ authRouter.post('/login', authRateLimiter, requireTurnstile, validateBody(loginS
   const email = String(req.body.email).trim().toLowerCase();
   const password = String(req.body.password);
   let user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
+  if (user?.isBot) return fail(res, 401, 'Invalid credentials', 'UNAUTHORIZED');
   if (!user) {
     void recordSecurityEvent(req, { action: 'auth.login.failed', severity: 'low', decision: 'deny', metadata: { reason: 'unknown-email' } });
     return fail(res, 401, 'Invalid credentials', 'UNAUTHORIZED');
@@ -266,11 +267,16 @@ authRouter.post('/refresh', authRateLimiter, validateBody(refreshSchema), async 
   const refreshToken = req.body.refreshToken || readCookie(req, 'morneven_refresh_token');
 
   try {
-    const payload = jwt.verify(refreshToken, env.jwtRefreshSecret) as { sub: string; sid?: string };
+    const payload = jwt.verify(refreshToken, env.jwtRefreshSecret, { algorithms: ['HS256'] }) as { sub: string; sid?: string };
     const hashed = hashRefreshToken(refreshToken);
     const stored = await prisma.refreshToken.findUnique({ where: { token: hashed } });
+    const consumed = stored
+      ? await prisma.refreshToken.deleteMany({
+          where: { token: hashed, userId: payload.sub, expiresAt: { gt: new Date() } }
+        })
+      : { count: 0 };
 
-    if (!stored || stored.userId !== payload.sub || stored.expiresAt <= new Date()) {
+    if (!stored || consumed.count !== 1) {
       if (securityFeatures.activeDefense) {
         await prisma.refreshToken.deleteMany({ where: { userId: payload.sub } });
         await revokeSecuritySessions({ userId: payload.sub, reason: 'Refresh token reuse or invalid refresh token' });
@@ -284,8 +290,8 @@ authRouter.post('/refresh', authRateLimiter, validateBody(refreshSchema), async 
       return fail(res, 401, 'Invalid refresh token', 'UNAUTHORIZED');
     }
 
-    await prisma.refreshToken.delete({ where: { token: hashed } });
     let dbUser = await prisma.user.findUnique({ where: { id: payload.sub } });
+    if (dbUser?.isBot) return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
     if (!dbUser) return fail(res, 401, 'Invalid refresh token', 'UNAUTHORIZED');
     dbUser = await restoreExpiredAccountStatus(prisma, dbUser);
     if (dbUser.accountStatus !== AccountStatus.active) {
@@ -310,7 +316,7 @@ authRouter.post('/guest', securityLimiters.guest, async (_req, res) => {
   const token = jwt.sign(
     { sub: 'guest', username: 'guest', role: Role.guest, level: 0, track: Track.executive },
     env.jwtAccessSecret,
-    { expiresIn: '15m' }
+    { algorithm: 'HS256', expiresIn: '15m' }
   );
 
   return ok(res, {
@@ -330,13 +336,10 @@ authRouter.post('/logout', auth, async (req, res) => {
 
 authRouter.post('/validate-token', auth, async (_req, res) => ok(res, { valid: true }));
 
-authRouter.post('/forgot-password', authRateLimiter, requireTurnstile, validateBody(forgotPasswordSchema), async (req, res) => {
-  const email = String(req.body.email).trim().toLowerCase();
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (user) {
-    console.log(`Password reset requested for ${email}`);
-  }
-  return ok(res, { accepted: true });
+const resetCutoff = () => new Date(Date.now() - 48 * 60 * 60 * 1000);
+
+authRouter.post('/forgot-password', authRateLimiter, requireTurnstile, validateBody(forgotPasswordSchema), (_req, res) => {
+  return fail(res, 410, 'Request an administrator review from Forgot password.', 'ADMIN_REVIEW_REQUIRED');
 });
 
 authRouter.post('/password-reset/request', authRateLimiter, requireTurnstile, validateBody(passwordResetRequestSchema), async (req, res) => {
@@ -350,7 +353,7 @@ authRouter.post('/password-reset/request', authRateLimiter, requireTurnstile, va
   });
 
   // Uniform response prevents account/email enumeration while avoiding DB spam
-  if (!user || user.accountStatus === AccountStatus.deleted) {
+  if (!user || user.isBot || user.accountStatus === AccountStatus.deleted) {
     return res.status(202).json({
       success: true,
       data: { accepted: true, status: 'pending' },
@@ -361,6 +364,7 @@ authRouter.post('/password-reset/request', authRateLimiter, requireTurnstile, va
   const openRequest = await passwordResetRequestModel.findFirst({
     where: {
       targetUserId: user.id,
+      createdAt: { gte: resetCutoff() },
       status: { in: ['pending', 'approved'] }
     },
     orderBy: { createdAt: 'desc' }
@@ -475,10 +479,11 @@ authRouter.post('/password-reset/requests/:id/review', auth, allow(hasPl7Mainten
     }
   });
   if (!requestRecord) return fail(res, 404, 'Password reset request not found', 'NOT_FOUND');
+  if (new Date(requestRecord.createdAt) < resetCutoff()) return fail(res, 410, 'Request expired', 'EXPIRED');
   if (requestRecord.status !== 'pending') return fail(res, 409, 'Password reset request is already reviewed', 'CONFLICT');
 
   const reviewed = await passwordResetRequestModel.update({
-    where: { id: requestRecord.id },
+    where: { id: requestRecord.id, status: 'pending', createdAt: { gte: resetCutoff() } },
     data: {
       status: req.body.status,
       reviewNote: req.body.reviewNote?.trim() || null,
@@ -521,6 +526,7 @@ authRouter.post('/password-reset/confirm', authRateLimiter, validateBody(passwor
     where: {
       email,
       username: { equals: username, mode: 'insensitive' },
+      createdAt: { gte: resetCutoff() },
       status: 'approved'
     },
     include: {
@@ -533,17 +539,19 @@ authRouter.post('/password-reset/confirm', authRateLimiter, validateBody(passwor
   const valid = await bcrypt.compare(String(req.body.newPassword), requestRecord.newPasswordHash);
   if (!valid) return fail(res, 403, 'Submitted credentials do not match the approved request', 'FORBIDDEN');
 
-  await prisma.$transaction(async (tx) => {
+  const confirmed = await prisma.$transaction(async (tx) => {
+    const claim = await (tx as any).passwordResetRequest.updateMany({
+      where: { id: requestRecord.id, status: 'approved', createdAt: { gte: resetCutoff() } },
+      data: { status: 'completed', completedAt: new Date() }
+    });
+    if (claim.count !== 1) return false;
     await tx.user.update({
       where: { id: requestRecord.targetUserId },
       data: { passwordHash: requestRecord.newPasswordHash }
     });
-    await (tx as any).passwordResetRequest.update({
-      where: { id: requestRecord.id },
-      data: {
-        status: 'completed',
-        completedAt: new Date()
-      }
+    await (tx as any).passwordResetRequest.updateMany({
+      where: { targetUserId: requestRecord.targetUserId, status: { in: ['pending', 'approved'] } },
+      data: { status: 'rejected' }
     });
     await tx.refreshToken.deleteMany({ where: { userId: requestRecord.targetUserId } });
     await (tx as any).securitySession.updateMany({
@@ -556,8 +564,9 @@ authRouter.post('/password-reset/confirm', authRateLimiter, validateBody(passwor
       entity: 'PasswordResetRequest',
       entityId: requestRecord.id
     });
+    return true;
   });
-
+  if (!confirmed) return fail(res, 409, 'Request expired or already processed', 'CONFLICT');
   return ok(res, { confirmed: true });
 });
 
@@ -567,7 +576,13 @@ authRouter.post('/change-password', auth, validateBody(changePasswordSchema), as
   const valid = await bcrypt.compare(req.body.currentPassword, user.passwordHash);
   if (!valid) return fail(res, 403, 'Current password is invalid', 'FORBIDDEN');
   const passwordHash = await bcrypt.hash(req.body.newPassword, 12);
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: user.id, passwordHash: user.passwordHash }, data: { passwordHash } });
+    await (tx as any).passwordResetRequest.updateMany({
+      where: { targetUserId: user.id, status: { in: ['pending', 'approved'] } },
+      data: { status: 'rejected' }
+    });
+  });
   await prisma.refreshToken.deleteMany({ where: { userId: user.id } });
   await revokeSecuritySessions({ userId: user.id, reason: 'Password changed' });
   return ok(res, { changed: true });

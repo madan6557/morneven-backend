@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import express, { Request, Response, NextFunction } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env.js';
 import { prisma } from './config/prisma.js';
 import { fail, ok } from './utils/response.js';
@@ -20,10 +21,14 @@ import { notificationsRouter } from './modules/notifications/router.js';
 import { chatRouter } from './modules/chat/router.js';
 import { meRouter } from './modules/me/router.js';
 import { contentStatsRouter } from './modules/content-stats/router.js';
+import { contentAuthorshipRouter } from './modules/content-authorship/router.js';
 import { commandCenterRouter } from './modules/command-center/router.js';
 import { securityRouter } from './modules/security/router.js';
 import { activityRouter } from './modules/activity/router.js';
 import { botManagerRouter } from './modules/bot-manager/router.js';
+import { memberBotsRouter, botRuntimeRouter, botSecret } from './modules/member-bots/router.js';
+import { botContentRouter } from './modules/member-bots/content.js';
+import { secretDigest } from './modules/member-bots/service.js';
 import { syncRouter } from './modules/sync/router.js';
 import { workspaceRouter } from './modules/workspace/router.js';
 import { attachRealtimeWebSocket } from './realtime/websocket.js';
@@ -71,24 +76,27 @@ app.get(`${env.localStorageBasePath.replace(/\/$/, '')}/*`, securityLimiters.pub
 
 const healthHandler = (_req: Request, res: Response) => ok(res, { status: 'ok', env: env.nodeEnv });
 
-// Cached DB readiness probe (TTL 5s) so spamming /ready cannot flood PostgreSQL
+// All three readiness routes share both the result and an in-flight database query.
 let readyCache: { ok: boolean; checkedAt: number } = { ok: false, checkedAt: 0 };
+let pendingProbe: Promise<boolean> | undefined;
 const READY_CACHE_TTL_MS = 5000;
-const readyHandler = async (_req: Request, res: Response) => {
-  const now = Date.now();
-  if (now - readyCache.checkedAt < READY_CACHE_TTL_MS) {
-    return readyCache.ok
-      ? ok(res, { status: 'ready' })
-      : fail(res, 503, 'Database not ready', 'SERVICE_UNAVAILABLE');
-  }
+const probeDatabase = async () => {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    readyCache = { ok: true, checkedAt: now };
-    return ok(res, { status: 'ready' });
+    readyCache = { ok: true, checkedAt: Date.now() };
   } catch {
-    readyCache = { ok: false, checkedAt: now };
-    return fail(res, 503, 'Database not ready', 'SERVICE_UNAVAILABLE');
+    readyCache = { ok: false, checkedAt: Date.now() };
   }
+  return readyCache.ok;
+};
+const readyHandler = async (_req: Request, res: Response) => {
+  if (Date.now() - readyCache.checkedAt >= READY_CACHE_TTL_MS) {
+    pendingProbe ??= probeDatabase().finally(() => { pendingProbe = undefined; });
+    await pendingProbe;
+  }
+  return readyCache.ok
+    ? ok(res, { status: 'ready' })
+    : fail(res, 503, 'Database not ready', 'SERVICE_UNAVAILABLE');
 };
 
 const versionHandler = (_req: Request, res: Response) => {
@@ -134,14 +142,24 @@ const mountApiRoutes = (base: string) => {
   app.use(`${base}/chat`, securityLimiters.chat, chatRouter);
   app.use(`${base}/me`, securityLimiters.api, meRouter);
   app.use(`${base}/content-stats`, securityLimiters.publicRead, publicEdgeCache, contentStatsRouter);
+  app.use(`${base}/content-authorship`, securityLimiters.api, contentAuthorshipRouter);
   app.use(`${base}/activity`, securityLimiters.api, activityRouter);
   app.use(`${base}/command-center`, securityLimiters.admin, commandCenterRouter);
   app.use(`${base}/security`, securityLimiters.security, securityRouter);
-  app.use(`${base}/bot-manager`, securityLimiters.api, botManagerRouter);
+  app.use(`${base}/bot-manager/owned`, securityLimiters.api, memberBotsRouter);
+  if (env.mornevenLegacyBotRuntimeEnabled) app.use(`${base}/bot-manager`, securityLimiters.api, botManagerRouter);
 };
 
 mountApiRoutes('/api');
 mountApiRoutes('/v1');
+app.use('/v1/bot-runtime/pair', securityLimiters.api);
+app.use('/v1/bot-runtime', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
+  keyGenerator: (req) => {
+    const token = botSecret.safeParse(req.header('authorization')?.replace(/^Bearer /, ''));
+    return token.success ? secretDigest(token.data) : req.securityContext?.ipHash ?? req.ip ?? '127.0.0.1';
+  } }));
+app.use('/v1/bot-runtime/jobs/:id/content', botContentRouter);
+app.use('/v1/bot-runtime', botRuntimeRouter);
 
 app.use((_req, res) => fail(res, 404, 'Route not found', 'NOT_FOUND'));
 
@@ -161,17 +179,32 @@ server.keepAliveTimeout = 15_000;
 server.requestTimeout = 20_000;
 server.maxHeadersCount = 64;
 
-attachRealtimeWebSocket(server);
+const closeRealtime = attachRealtimeWebSocket(server);
 const stopExtractionWorker = startExtractionWorker();
 const stopScheduledTaskWorker = startScheduledTaskWorker();
 
+let shuttingDown = false;
 const shutdown = async (signal: string) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.log(`${signal} received, shutting down gracefully...`);
+  const drained = new Promise<void>((resolve) => server.close(() => resolve()));
+  closeRealtime();
   stopExtractionWorker();
   stopScheduledTaskWorker();
-  await flushSecurityEvents();
-  await prisma.$disconnect();
-  server.close(() => process.exit(0));
+  setTimeout(() => {
+    console.error('Graceful shutdown timed out');
+    process.exit(1);
+  }, 9000).unref();
+  try {
+    await drained;
+    await flushSecurityEvents();
+    await prisma.$disconnect();
+    process.exit(0);
+  } catch (error) {
+    console.error('Shutdown failed', error);
+    process.exit(1);
+  }
 };
 
 process.on('SIGTERM', () => {

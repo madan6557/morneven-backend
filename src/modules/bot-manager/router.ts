@@ -9,8 +9,10 @@ import { prisma } from '../../config/prisma.js';
 import { createReadStreamFromStorage, deleteFileFromStorage, listStorageObjects, readFileWithMetadataFromStorage, saveFileToStorage } from '../../config/storage.js';
 import { auth, isPl7Admin, isPl7Author } from '../../middleware/auth.js';
 import { scanUploadBuffer } from '../../security/files/scanner.js';
+import { safeFetch } from '../../security/ssrf/guard.js';
 import { securityLimiters } from '../../security/rate-limit/limiters.js';
 import { fail, ok } from '../../utils/response.js';
+import { mornevenRuntimePolicy } from '../member-bots/policy.js';
 import { writeAudit } from '../../utils/audit.js';
 import { makeZip, readZip, ZipFile } from '../../utils/zip.js';
 import {
@@ -1712,7 +1714,7 @@ const providerApiBaseFromCredential = (credential?: { encryptedValue: string } |
 };
 
 const fetchProviderJson = async (url: string, init: RequestInit = {}) => {
-  const response = await fetch(url, {
+  const response = await safeFetch(url, {
     ...init,
     headers: {
       accept: 'application/json',
@@ -2350,7 +2352,10 @@ const getGeneralInformation = (config: Prisma.JsonValue | Record<string, unknown
 
 const getGlobalRules = (config: Prisma.JsonValue | Record<string, unknown> | null | undefined) => {
   const value = asJsonRecord(config).globalRules;
-  return typeof value === 'string' ? value.trim() : '';
+  const rules = mornevenRuntimePolicy.rules.map(entry => `- ${entry.rule} ${entry.consequence}`).join('\n');
+  const custom = typeof value === 'string' ? value.trim() : '';
+  const policy = `Morneven platform policy ${mornevenRuntimePolicy.version}\n${rules}`;
+  return custom ? `${policy}\n\nApply the platform policy before these custom rules.\n\n${custom}` : policy;
 };
 
 const stripRuntimeManagedBlocks = (content: string) =>

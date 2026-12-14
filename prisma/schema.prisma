@@ -85,6 +85,7 @@ model User {
   username              String        @unique
   email                 String        @unique
   passwordHash          String
+  isBot                 Boolean       @default(false)
   role                  Role          @default(personel)
   accountStatus         AccountStatus @default(active)
   level                 Int           @default(1)
@@ -99,6 +100,8 @@ model User {
   updatedAt             DateTime      @updatedAt
 
   refreshTokens                 RefreshToken[]
+  managedBots                   MemberBot[] @relation("MemberBotOwner")
+  botIdentity                   MemberBot? @relation("MemberBotAccount")
   securitySessions              SecuritySession[]
   siteVisitEvents               SiteVisitEvent[]
   news                          News[]
@@ -166,6 +169,7 @@ model SecuritySession {
 
 model Project {
   id          String         @id @default(uuid())
+  creatorId   String?
   title       String
   status      ProjectStatus
   thumbnail   String         @default("")
@@ -215,6 +219,7 @@ model NewsAttachment {
 model LoreItem {
   id        String     @id @default(uuid())
   category  EntityType
+  creatorId String?
   name      String
   type      String?
   thumbnail String?
@@ -234,6 +239,7 @@ model EntityDoc {
   thumbnail  String?
   caption    String?
   date       String?
+  @@index([entityId, entityType])
 }
 
 model GalleryItem {
@@ -334,6 +340,22 @@ model ContentReaction {
   @@index([userId])
 }
 
+model ContentAuthorship {
+  entityType          String
+  entityId            String
+  placeholderRevision String?
+  reviewRevision      String?
+  reviewStatus        String?
+  evidence            String?
+  reviewedById        String?
+  reviewedAt          DateTime?
+  reviewNote          String?
+  updatedAt           DateTime @updatedAt
+
+  @@id([entityType, entityId])
+  @@index([reviewStatus, updatedAt, entityType, entityId], map: "content_authorship_queue_idx")
+}
+
 model MapMarker {
   id          String    @id @default(uuid())
   name        String
@@ -429,6 +451,7 @@ model Notification {
   read       Boolean            @default(false)
   link       String?
   readStates NotificationRead[]
+  @@index([recipient, createdAt, id])
 }
 
 model NotificationRead {
@@ -447,6 +470,8 @@ model ChatConversation {
   name               String
   source             Json?
   systemManaged      Boolean                  @default(false)
+  memberBotId        String?
+  memberBot          MemberBot?               @relation(fields: [memberBotId], references: [id], onDelete: SetNull)
   botPolicy          Json                     @default("{\"mode\":\"disabled\",\"allowedIdentityIds\":[],\"allowBotToBot\":false,\"maxTurns\":2,\"maxTokensPerRun\":1200}")
   lastServerSequence Int                      @default(0)
   createdBy          String
@@ -457,6 +482,71 @@ model ChatConversation {
   readStates         ChatReadState[]
 
   @@index([updatedAt])
+  @@unique([createdBy, memberBotId])
+}
+
+model MemberBot {
+  id                  String   @id @default(uuid())
+  ownerId             String
+  owner               User     @relation("MemberBotOwner", fields: [ownerId], references: [id])
+  name                String
+  description         String   @default("")
+  loreCharacterId     String?
+  active              Boolean  @default(false)
+  allowMemberChat     Boolean  @default(false)
+  allowContent        Boolean  @default(false)
+  telegramOwnerUserId String?
+  accountId           String?  @unique
+  account             User?    @relation("MemberBotAccount", fields: [accountId], references: [id], onDelete: SetNull)
+  config              Json     @default("{}")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  connection          MemberBotConnection?
+  conversations       ChatConversation[]
+  runs                MemberBotRun[]
+
+  @@index([ownerId])
+}
+
+model MemberBotConnection {
+  botId           String    @id
+  bot             MemberBot @relation(fields: [botId], references: [id], onDelete: Cascade)
+  tokenDigest     String?   @unique
+  pairingDigest   String?   @unique
+  pairingExpires  DateTime?
+  lastSeenAt      DateTime?
+}
+
+model MemberBotRun {
+  id                String    @id @default(uuid())
+  botId             String
+  bot               MemberBot @relation(fields: [botId], references: [id], onDelete: Cascade)
+  conversationId    String
+  triggerMessageId  String
+  requesterId       String
+  mode              String
+  status            String    @default("queued")
+  leaseDigest       String?
+  leaseUntil        DateTime?
+  resultMessageId   String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  actions           MemberBotAction[]
+
+  @@unique([botId, triggerMessageId])
+  @@index([botId, status, createdAt])
+  @@index([conversationId, createdAt])
+}
+
+model MemberBotAction {
+  runId           String
+  key             String
+  run             MemberBotRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  fingerprint     String
+  status          Int?
+  createdAt       DateTime     @default(now())
+
+  @@id([runId, key])
 }
 
 model ChatConversationMember {
@@ -470,6 +560,7 @@ model ChatConversationMember {
   conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@unique([conversationId, username])
+  @@index([username, status, conversationId])
 }
 
 model ChatMessage {
@@ -493,6 +584,7 @@ model ChatMessage {
 
   @@unique([conversationId, clientId])
   @@index([conversationId, serverSequence])
+  @@index([conversationId, createdAt])
   @@index([botIdentityId])
 }
 

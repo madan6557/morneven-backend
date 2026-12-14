@@ -2,6 +2,8 @@ import { NextFunction, Request, Response, Router } from 'express';
 import { raw } from 'express';
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
+import { readFile, unlink } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { EntityType, Prisma, Role, Track } from '@prisma/client';
@@ -33,6 +35,7 @@ import { writeAudit } from '../../utils/audit.js';
 import { defaultCommandCenterSettings, ensureActiveCommandCenterPreset } from './preset-service.js';
 import {
   cleanupUnreferencedStoragePaths,
+  collectReferencedStoragePaths,
   extractStorageObjectPath,
   getStorageCleanupReport,
   runStorageCleanup
@@ -40,6 +43,7 @@ import {
 import { emitToUser } from '../../realtime/events.js';
 import { isReadableObjectPath, normalizeObjectPath } from '../files/object-path.js';
 import { inspectUploadBuffer } from '../../security/files/scanner.js';
+import { safeFetch } from '../../security/ssrf/guard.js';
 import {
   deleteScheduledTask,
   registerScheduledTaskHandler,
@@ -53,9 +57,29 @@ export const settingsRouter = Router();
 const defaultSettings = defaultCommandCenterSettings;
 const MIGRATION_BACKUP_UPLOAD_LIMIT_MB = 500;
 const migrationBackupUpload = multer({
-  storage: multer.memoryStorage(),
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, os.tmpdir()),
+    filename: (_req, _file, cb) => cb(null, `morneven-mig-${randomUUID()}.zip`)
+  }),
   limits: { fileSize: MIGRATION_BACKUP_UPLOAD_LIMIT_MB * 1024 * 1024 }
 });
+const requirePl7AuthorMiddleware = (req: Request, res: Response, next: NextFunction) => {
+  if (!req.user || !isPl7Author(req.user)) {
+    fail(res, 403, 'PL 7 Author role required', 'FORBIDDEN');
+    return;
+  }
+  next();
+};
+const readUploadedBackupBuffer = async (file: Express.Multer.File): Promise<Buffer> => {
+  if (file.buffer) return file.buffer;
+  if (file.path) return readFile(file.path);
+  throw new Error('Backup archive file is unreadable');
+};
+const cleanupUploadedBackupFile = async (file?: Express.Multer.File) => {
+  if (file?.path) {
+    await unlink(file.path).catch(() => undefined);
+  }
+};
 const migrationBackupUploadSingle = (req: Request, res: Response, next: NextFunction) => {
   migrationBackupUpload.single('backup')(req, res, (error) => {
     if (!error) {
@@ -1504,7 +1528,7 @@ const importParsedBackupArchive = async (
   dataset: MigrationDataset,
   attachments: ValidatedAttachmentManifest
 ): Promise<MigrationVerification> => {
-  await importMigrationDataset(dataset);
+  const tables = await importMigrationDataset(dataset);
 
   let uploadedAssetCount = 0;
   const failedAssets: Array<{ objectPath: string; error: string }> = [];
@@ -1526,10 +1550,10 @@ const importParsedBackupArchive = async (
     }
   }
 
-  const counts = await countCurrentMigrationState();
+  const referencedAssets = await collectReferencedStoragePaths();
   return {
-    tables: counts.tables,
-    assetCount: counts.assetCount,
+    tables,
+    assetCount: referencedAssets.size,
     uploadedAssetCount,
     failedAssets,
     skippedAssets: attachments.skippedScannerAssets
@@ -1570,11 +1594,11 @@ const migrationAssetFailureMessage = async (response: globalThis.Response) => {
 
 const fetchMigrationAsset = async (url: string, migrationKey: string) => {
   for (let attempt = 1; attempt <= MIGRATION_ASSET_PULL_MAX_ATTEMPTS; attempt += 1) {
-    const response = await fetch(url, {
+    const response = await safeFetch(url, {
       headers: {
         'x-migration-key': migrationKey
       }
-    });
+    }, { timeoutMs: 30_000 });
 
     if (response.ok) return response;
 
@@ -1672,14 +1696,14 @@ const runMigrationJob = async (
       progress: migrationProgress(35, 'sending', 'Sending payload to target backend')
     });
 
-    const response = await fetch(targetUrl, {
+    const response = await safeFetch(targetUrl, {
       method: 'POST',
       headers: {
         'content-type': 'application/octet-stream',
         'x-migration-key': migrationKey
       },
       body: Buffer.from(JSON.stringify(payload), 'utf8')
-    });
+    }, { timeoutMs: 60_000 });
 
     if (!response.ok) {
       throw new Error(`Target backend rejected migration with status ${response.status}`);
@@ -1932,11 +1956,14 @@ settingsRouter.post('/migration/receive-backup', (req, res, next) => {
   }
 }, migrationBackupUploadSingle, async (req, res) => {
   try {
-    if (!req.file?.buffer) return fail(res, 422, 'Backup archive is required', 'VALIDATION_ERROR');
-    const verification = await importBackupArchive(req.file.buffer);
+    if (!req.file) return fail(res, 422, 'Backup archive is required', 'VALIDATION_ERROR');
+    const archiveBuffer = await readUploadedBackupBuffer(req.file);
+    const verification = await importBackupArchive(archiveBuffer);
     return ok(res, verification);
   } catch (error) {
     return fail(res, 400, error instanceof Error ? error.message : 'Backup migration receive failed', 'MIGRATION_ERROR');
+  } finally {
+    await cleanupUploadedBackupFile(req.file);
   }
 });
 
@@ -2239,77 +2266,82 @@ settingsRouter.post('/migrations', auth, async (req, res) => {
   return res.status(202).json({ success: true, data: serializeMigrationJob(job) });
 });
 
-settingsRouter.post('/migrations/from-backup', auth, migrationBackupUploadSingle, async (req, res) => {
-  if (!requirePl7Author(req, res)) return;
-
-  const parsed = backupMigrationSchema.safeParse(req.body);
-  if (!parsed.success) return fail(res, 422, 'Validation failed', 'VALIDATION_ERROR', parsed.error.flatten());
-  if (!req.file?.buffer) return fail(res, 422, 'Backup archive is required', 'VALIDATION_ERROR');
-  if (!env.migrationKey) return fail(res, 503, 'Migration key is not configured', 'MIGRATION_UNAVAILABLE');
-
-  const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
-  if (!user) return fail(res, 401, 'Invalid user', 'UNAUTHORIZED');
-  const passwordOk = await bcrypt.compare(parsed.data.password, user.passwordHash);
-  if (!passwordOk) return fail(res, 403, 'Password confirmation failed', 'FORBIDDEN');
-  if (!secretEquals(parsed.data.secretKey, env.migrationKey)) {
-    return fail(res, 403, 'Migration secret key is invalid', 'FORBIDDEN');
-  }
-
-  let scannerApproval: ReturnType<typeof parseAllowedBlockedFiles>;
+settingsRouter.post('/migrations/from-backup', auth, requirePl7AuthorMiddleware, migrationBackupUploadSingle, async (req, res) => {
   try {
-    scannerApproval = parseAllowedBlockedFiles(parsed.data.allowBlockedFiles);
-  } catch (error) {
-    return fail(res, 422, error instanceof Error ? error.message : 'Invalid scanner approval', 'VALIDATION_ERROR');
-  }
-  let preflight: ReturnType<typeof parseMigrationDatasetFromBackup>;
-  try {
-    preflight = parseMigrationDatasetFromBackup(req.file.buffer, scannerApproval.paths);
-  } catch (error) {
-    return fail(res, 400, error instanceof Error ? error.message : 'Backup archive validation failed', 'MIGRATION_ERROR');
-  }
-  if (preflight.attachments.scannerBlockedAssets.length && !scannerApproval.provided) {
-    return fail(
-      res,
-      409,
-      'Backup contains files blocked by the security scanner. Review and approve the files to restore.',
-      'BACKUP_SCANNER_APPROVAL_REQUIRED',
-      preflight.attachments.scannerBlockedAssets.map((asset) => ({
-        path: asset.objectPath,
-        message: asset.reason
-      }))
-    );
-  }
+    if (!requirePl7Author(req, res)) return;
 
-  const createdAt = new Date();
-  const downloadName = `morneven-migration-report-${createdAt.toISOString().slice(0, 10)}.json`;
-  const backup = {
-    originalName: req.file.originalname || 'backup.zip',
-    buffer: req.file.buffer,
-    size: req.file.size,
-    sha256: createHash('sha256').update(req.file.buffer).digest('hex'),
-    allowedBlockedPaths: scannerApproval.paths
-  };
-  const job = await prisma.auditLog.create({
-    data: {
-      actor: req.user!.username,
-      action: 'migration.job',
-      entity: 'MigrationJob',
-      metadata: {
-        status: 'processing',
-        method: 'backup-file',
-        targetUrl: 'current-backend',
-        downloadName,
-        progress: migrationProgress(0, 'queued', 'Queued')
-      }
+    const parsed = backupMigrationSchema.safeParse(req.body);
+    if (!parsed.success) return fail(res, 422, 'Validation failed', 'VALIDATION_ERROR', parsed.error.flatten());
+    if (!req.file) return fail(res, 422, 'Backup archive is required', 'VALIDATION_ERROR');
+    if (!env.migrationKey) return fail(res, 503, 'Migration key is not configured', 'MIGRATION_UNAVAILABLE');
+
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+    if (!user) return fail(res, 401, 'Invalid user', 'UNAUTHORIZED');
+    const passwordOk = await bcrypt.compare(parsed.data.password, user.passwordHash);
+    if (!passwordOk) return fail(res, 403, 'Password confirmation failed', 'FORBIDDEN');
+    if (!secretEquals(parsed.data.secretKey, env.migrationKey)) {
+      return fail(res, 403, 'Migration secret key is invalid', 'FORBIDDEN');
     }
-  });
 
-  setImmediate(() => {
-    void runBackupRestoreJob(job.id, req.user!.username, downloadName, backup);
-  });
+    let scannerApproval: ReturnType<typeof parseAllowedBlockedFiles>;
+    try {
+      scannerApproval = parseAllowedBlockedFiles(parsed.data.allowBlockedFiles);
+    } catch (error) {
+      return fail(res, 422, error instanceof Error ? error.message : 'Invalid scanner approval', 'VALIDATION_ERROR');
+    }
+    const archiveBuffer = await readUploadedBackupBuffer(req.file);
+    let preflight: ReturnType<typeof parseMigrationDatasetFromBackup>;
+    try {
+      preflight = parseMigrationDatasetFromBackup(archiveBuffer, scannerApproval.paths);
+    } catch (error) {
+      return fail(res, 400, error instanceof Error ? error.message : 'Backup archive validation failed', 'MIGRATION_ERROR');
+    }
+    if (preflight.attachments.scannerBlockedAssets.length && !scannerApproval.provided) {
+      return fail(
+        res,
+        409,
+        'Backup contains files blocked by the security scanner. Review and approve the files to restore.',
+        'BACKUP_SCANNER_APPROVAL_REQUIRED',
+        preflight.attachments.scannerBlockedAssets.map((asset) => ({
+          path: asset.objectPath,
+          message: asset.reason
+        }))
+      );
+    }
 
-  emitToUser(req.user!.username, 'settings.migration.updated', { job: serializeMigrationJob(job) as Record<string, unknown> });
-  return res.status(202).json({ success: true, data: serializeMigrationJob(job) });
+    const createdAt = new Date();
+    const downloadName = `morneven-migration-report-${createdAt.toISOString().slice(0, 10)}.json`;
+    const backup = {
+      originalName: req.file.originalname || 'backup.zip',
+      buffer: archiveBuffer,
+      size: req.file.size,
+      sha256: createHash('sha256').update(archiveBuffer).digest('hex'),
+      allowedBlockedPaths: scannerApproval.paths
+    };
+    const job = await prisma.auditLog.create({
+      data: {
+        actor: req.user!.username,
+        action: 'migration.job',
+        entity: 'MigrationJob',
+        metadata: {
+          status: 'processing',
+          method: 'backup-file',
+          targetUrl: 'current-backend',
+          downloadName,
+          progress: migrationProgress(0, 'queued', 'Queued')
+        }
+      }
+    });
+
+    setImmediate(() => {
+      void runBackupRestoreJob(job.id, req.user!.username, downloadName, backup);
+    });
+
+    emitToUser(req.user!.username, 'settings.migration.updated', { job: serializeMigrationJob(job) as Record<string, unknown> });
+    return res.status(202).json({ success: true, data: serializeMigrationJob(job) });
+  } finally {
+    await cleanupUploadedBackupFile(req.file);
+  }
 });
 
 settingsRouter.get('/migrations/:id', auth, async (req, res) => {

@@ -20,63 +20,42 @@ const canReviewManagementRequest = (
   return viewer.level >= 4 && viewer.track === request.requesterTrack;
 };
 
-export const getChatUnreadCount = async (user: AuthUser) => {
-  const conversations = await prisma.chatConversation.findMany({
-    where: { members: { some: { username: user.username, status: 'active' } } },
-    include: { readStates: { where: { username: user.username } } }
-  });
-
-  let total = 0;
-  for (const conversation of conversations) {
-    const lastReadAt = conversation.readStates[0]?.lastReadAt ?? new Date(0);
-    total += await prisma.chatMessage.count({
-      where: {
-        conversationId: conversation.id,
-        author: { not: user.username },
-        system: false,
-        createdAt: { gt: lastReadAt }
-      }
-    });
-  }
-
-  return total;
+export const getChatUnreadCounts = async (user: AuthUser, db: Prisma.TransactionClient = prisma): Promise<Record<string, number>> => {
+  const rows = await db.$queryRaw<{ conversationId: string; unread: bigint }[]>`
+    SELECT m."conversationId", count(msg.id) AS unread
+    FROM "ChatConversationMember" m
+    LEFT JOIN "ChatReadState" r
+      ON r."conversationId" = m."conversationId" AND r.username = m.username
+    LEFT JOIN "ChatMessage" msg
+      ON msg."conversationId" = m."conversationId"
+      AND msg."createdAt" > coalesce(r."lastReadAt", timestamp '1970-01-01')
+      AND msg.author <> m.username AND NOT msg.system
+    WHERE m.username = ${user.username} AND m.status = 'active'
+    GROUP BY m."conversationId"`;
+  return Object.fromEntries(rows.map(row => [row.conversationId, Number(row.unread)]));
 };
 
-export const getManagementPendingCount = async (user: AuthUser) => {
+export const getChatUnreadCount = async (user: AuthUser) =>
+  Object.values(await getChatUnreadCounts(user)).reduce((sum, count) => sum + count, 0);
+
+export const getManagementPendingCount = async (user: AuthUser, db: Prisma.TransactionClient = prisma) => {
   if (user.level < 4) return 0;
-
-  const requests = await prisma.managementRequest.findMany({
-    where: {
-      status: 'pending',
-      requester: { not: user.username },
-      OR:
-        user.level >= 7
-          ? undefined
-          : [
-              { requesterTrack: user.track },
-              { kind: 'executive_promotion' },
-              { kind: 'transfer' }
-            ]
-    }
+  const eligibleKinds: Prisma.ManagementRequestWhereInput[] = [
+    { requesterTrack: user.track, kind: { notIn: ['executive_promotion', 'transfer'] } }
+  ];
+  if (user.level >= 5) eligibleKinds.push({ kind: 'transfer', payload: { path: ['targetTrack'], equals: user.track } });
+  if (user.level >= 6) eligibleKinds.push({ kind: 'executive_promotion' });
+  return db.managementRequest.count({
+    where: { status: 'pending', requester: { not: user.username }, OR: user.level < 7 ? eligibleKinds : undefined }
   });
-
-  return requests.filter((request) => canReviewManagementRequest(request, user)).length;
 };
 
-export const getNotificationUnreadCount = async (user: AuthUser) => {
-  const directUnread = await prisma.notification.count({
-    where: { recipient: user.username, read: false }
-  });
-
-  const unreadBroadcasts = await prisma.notification.count({
-    where: {
-      recipient: '*',
-      readStates: { none: { username: user.username } }
-    }
-  });
-
-  return directUnread + unreadBroadcasts;
-};
+export const getNotificationUnreadCount = (user: AuthUser) => prisma.notification.count({
+  where: { OR: [
+    { recipient: user.username, read: false },
+    { recipient: '*', readStates: { none: { username: user.username } } }
+  ] }
+});
 
 export const getNavigationBadges = async (user: AuthUser) => {
   const [chatUnreadCount, managementPendingCount, notificationUnreadCount] = await Promise.all([

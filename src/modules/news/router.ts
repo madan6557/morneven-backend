@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { MediaType, Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { auth, allow, canWriteNews } from '../../middleware/auth.js';
+import { auth, allow, canWriteNews, isDelegatedBotContent } from '../../middleware/auth.js';
+import { markAiPlaceholder } from '../content-authorship/service.js';
 import { prisma } from '../../config/prisma.js';
 import { validateBody } from '../../middleware/validate.js';
 import { fail, ok } from '../../utils/response.js';
@@ -58,7 +59,8 @@ newsRouter.get('/:id', auth, async (req, res) => {
 });
 
 newsRouter.post('/', auth, allow(canWriteNews), validateBody(newsSchema), async (req, res) => {
-  const created = await prisma.news.create({
+  const created = await prisma.$transaction(async tx => {
+    const created = await tx.news.create({
     data: {
       text: req.body.text,
       authorId: req.user!.id,
@@ -75,8 +77,11 @@ newsRouter.post('/', auth, allow(canWriteNews), validateBody(newsSchema), async 
       }
     },
     include: { attachments: true }
+    });
+    if (isDelegatedBotContent(req)) await markAiPlaceholder(tx, { entityType: 'news', entityId: created.id });
+    await writeAudit(tx, { actor: req.user!.username, action: 'news.create', entity: 'News', entityId: created.id });
+    return created;
   });
-  await writeAudit(prisma, { actor: req.user!.username, action: 'news.create', entity: 'News', entityId: created.id });
   return res.status(201).json({ success: true, data: serializeNewsItem(created) });
 });
 
@@ -108,6 +113,7 @@ newsRouter.put('/:id', auth, allow(canWriteNews), validateBody(newsUpdateSchema)
       },
       include: { attachments: true }
     });
+    if (isDelegatedBotContent(req)) await markAiPlaceholder(tx, { entityType: 'news', entityId: item.id });
     await writeAudit(tx, { actor: req.user!.username, action: 'news.update', entity: 'News', entityId: item.id });
     return item;
   });
@@ -124,6 +130,7 @@ newsRouter.delete('/:id', auth, allow(canWriteNews), async (req, res) => {
     await tx.newsAttachment.deleteMany({ where: { newsId: req.params.id } });
     await tx.contentLayout.deleteMany({ where: { entityId: req.params.id, kind: 'news' } });
     await tx.news.delete({ where: { id: req.params.id } });
+    await tx.contentAuthorship.deleteMany({ where: { entityType: 'news', entityId: req.params.id } });
   });
   await cleanupUnreferencedStoragePaths(previousPaths);
   await writeAudit(prisma, { actor: req.user!.username, action: 'news.delete', entity: 'News', entityId: req.params.id });

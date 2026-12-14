@@ -15,7 +15,11 @@ test('migration dataset validation accepts legacy runtime tables as empty', asyn
   delete legacy.scheduledTasks;
   delete legacy.scheduledTaskRuns;
   delete legacy.runtimeControlStates;
+  delete legacy.memberBots;
+  delete legacy.contentAuthorship;
+  delete legacy.projectWorkspaces;
   assert.doesNotThrow(() => assertMigrationDatasetShape(legacy));
+  assert.throws(() => assertMigrationDatasetShape({ ...legacy, memberBots: {} }), /memberBots/);
 
   const incomplete: Record<string, unknown> = { ...complete };
   delete incomplete.users;
@@ -83,4 +87,29 @@ test('restore preparation migrates legacy provider credentials into default acco
   assert.equal(prepared.botManagerProviderAccounts[0]?.provider, 'openai');
   assert.equal(prepared.botManagerProviderAccounts[0]?.name, 'default');
   assert.equal(prepared.botManagerProviderAccounts[0]?.isActive, true);
+});
+
+test('older chat histories get deterministic cursors without renumbering valid rooms', async () => {
+  const { MIGRATION_TABLES, prepareMigrationDatasetForRestore } = await import('./data-contract.js');
+  const source: Record<string, unknown> = Object.fromEntries(MIGRATION_TABLES.map(({ key }) => [key, []]));
+  source.chatConversations = [
+    { id: 'legacy', lastServerSequence: 1 },
+    { id: 'current', lastServerSequence: 10 },
+    { id: 'stale-counter', lastServerSequence: 1 }
+  ];
+  const createdAt = '2026-08-15T12:00:00.000Z';
+  const messages = [
+    { id: 'b', conversationId: 'legacy', createdAt, serverSequence: 0 },
+    { id: 'a', conversationId: 'legacy', createdAt },
+    { id: 'c', conversationId: 'legacy', createdAt, serverSequence: 1 },
+    { id: 'd', conversationId: 'current', createdAt, serverSequence: 7 },
+    { id: 'e', conversationId: 'stale-counter', createdAt, serverSequence: 4 }
+  ];
+  source.chatMessages = messages;
+
+  const prepared = prepareMigrationDatasetForRestore(source);
+  assert.deepEqual(prepared.chatMessages.map(({ serverSequence }) => serverSequence), [2, 1, 3, 7, 4]);
+  assert.deepEqual(prepared.chatConversations.map(({ lastServerSequence }) => lastServerSequence), [3, 10, 4]);
+  assert.equal(messages[0].serverSequence, 0);
+  assert.deepEqual(prepareMigrationDatasetForRestore(prepared), prepared);
 });

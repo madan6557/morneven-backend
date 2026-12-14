@@ -1,10 +1,10 @@
-import { AccountStatus, Prisma } from '@prisma/client';
+import { AccountStatus, type Notification, Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma.js';
 import { emitNavigationBadgesUpdated, emitNavigationBadgesUpdatedForUsers, emitToMatchingClients, emitToUser } from '../../realtime/events.js';
 
 type NotificationDb = {
   notification: {
-    create(args: Prisma.NotificationCreateArgs): Promise<unknown>;
+    create(args: Prisma.NotificationCreateArgs): Promise<Notification>;
   };
 };
 
@@ -28,17 +28,22 @@ export const createNotification = (
       sender: input.sender,
       link: input.link
     }
-  }).then(async (notification: any) => {
-    if (input.recipient === '*') {
-      const users = await prisma.user.findMany({
-        where: { level: { gte: 1 }, accountStatus: AccountStatus.active },
-        select: { username: true }
-      });
-      await emitNavigationBadgesUpdatedForUsers(users.map((user) => user.username));
-      emitToMatchingClients(() => true, 'notification.created', { notification });
-    } else {
-      await emitNavigationBadgesUpdated(input.recipient);
-      emitToUser(input.recipient, 'notification.created', { notification });
-    }
+  }).then(async notification => {
+    await broadcastCreatedNotification(notification);
     return notification;
   });
+
+const broadcastCreatedNotification = async (notification: Notification) => {
+  const { recipient } = notification;
+  if (recipient === '*') {
+    const users = await prisma.user.findMany({
+      where: { level: { gte: 1 }, accountStatus: AccountStatus.active },
+      select: { username: true }
+    });
+    await emitNavigationBadgesUpdatedForUsers(users.map(user => user.username));
+    emitToMatchingClients(() => true, 'notification.created', { notification });
+  } else {
+    await emitNavigationBadgesUpdated(recipient);
+    emitToUser(recipient, 'notification.created', { notification });
+  }
+};

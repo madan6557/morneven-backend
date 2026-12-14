@@ -75,6 +75,7 @@ const schema = z.object({
   BOT_MANAGER_KEY: z.string().min(16).optional(),
   BOT_MANAGER_ENCRYPTION_KEY: z.string().min(32).optional(),
   BOT_MANAGER_SYNC_TOKEN: z.string().min(16).optional(),
+  MORNEVEN_LEGACY_BOT_RUNTIME_ENABLED: boolFlag(true),
   ZEROCLAW_INTERNAL_BASE_URL: z.preprocess((value) => {
     if (typeof value !== 'string') return value;
     const trimmed = value.trim();
@@ -98,7 +99,11 @@ const parseOptionalBool = (raw: string | undefined, fallback: boolean) => {
   return fallback;
 };
 
-const parsed = schema.safeParse(process.env);
+// Inactive provider placeholders must not prevent a local-storage boot.
+const parsed = schema.safeParse({
+  ...process.env,
+  S3_ENDPOINT: process.env.STORAGE_DRIVER === 's3' ? process.env.S3_ENDPOINT : undefined
+});
 if (!parsed.success) {
   console.error('Invalid environment variables', parsed.error.flatten().fieldErrors);
   process.exit(1);
@@ -160,6 +165,7 @@ export const env = {
   botManagerKey: parsed.data.BOT_MANAGER_KEY,
   botManagerEncryptionKey: parsed.data.BOT_MANAGER_ENCRYPTION_KEY,
   botManagerSyncToken: parsed.data.BOT_MANAGER_SYNC_TOKEN,
+  mornevenLegacyBotRuntimeEnabled: parsed.data.MORNEVEN_LEGACY_BOT_RUNTIME_ENABLED,
   zeroClawInternalBaseUrl: parsed.data.ZEROCLAW_INTERNAL_BASE_URL,
   zeroClawMornevenReloadToken: parsed.data.ZEROCLAW_MORNEVEN_RELOAD_TOKEN
 };

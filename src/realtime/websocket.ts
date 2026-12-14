@@ -90,7 +90,7 @@ const authenticate = async (req: IncomingMessage): Promise<AuthUser | null> => {
   if (!token) return null;
 
   try {
-    const payload = jwt.verify(token, env.jwtAccessSecret) as {
+    const payload = jwt.verify(token, env.jwtAccessSecret, { algorithms: ['HS256'] }) as {
       sub: string;
       username?: string;
       role?: Role;
@@ -171,8 +171,14 @@ const handleClientEvent = async (
 };
 
 export const attachRealtimeWebSocket = (server: Server) => {
+  let draining = false;
+  const sockets = new Set<Socket>();
   server.on('upgrade', async (req, rawSocket) => {
     const socket = rawSocket as Socket;
+    if (draining) {
+      socket.destroy();
+      return;
+    }
     try {
       let pathname = '/';
       try {
@@ -204,14 +210,25 @@ export const attachRealtimeWebSocket = (server: Server) => {
       }
 
       const user = await authenticate(req);
+      if (draining || socket.destroyed) {
+        socket.destroy();
+        return;
+      }
       if (!user || user.role === Role.guest) {
         socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
         socket.destroy();
         return;
       }
 
+      // Authentication can overlap with other upgrades from the same client.
+      const activeForIp = connectionsByIp.get(clientIp) ?? 0;
+      if (totalConnections >= env.wsMaxConnectionsTotal || activeForIp >= env.wsMaxConnectionsPerIp) {
+        socket.end('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
+        return;
+      }
+      sockets.add(socket);
       totalConnections += 1;
-      connectionsByIp.set(clientIp, currentForIp + 1);
+      connectionsByIp.set(clientIp, activeForIp + 1);
       let cleanedUp = false;
 
       socket.setTimeout(WS_IDLE_TIMEOUT_MS);
@@ -278,6 +295,7 @@ export const attachRealtimeWebSocket = (server: Server) => {
       const teardown = () => {
         if (cleanedUp) return;
         cleanedUp = true;
+        sockets.delete(socket);
         totalConnections = Math.max(0, totalConnections - 1);
         const rem = (connectionsByIp.get(clientIp) ?? 1) - 1;
         if (rem <= 0) connectionsByIp.delete(clientIp);
@@ -299,4 +317,10 @@ export const attachRealtimeWebSocket = (server: Server) => {
       if (!socket.destroyed) socket.destroy();
     }
   });
+
+  return () => {
+    draining = true;
+    // WebSocket close frame, code 1001 (going away).
+    for (const socket of sockets) socket.end(Buffer.from([0x88, 0x02, 0x03, 0xe9]));
+  };
 };

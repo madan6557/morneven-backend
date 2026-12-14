@@ -19,10 +19,13 @@ const notificationSchema = z.object({
 });
 
 notificationsRouter.get('/', auth, async (req, res) => {
+  const limit = z.coerce.number().int().min(1).max(100).optional().safeParse(req.query.limit);
+  if (!limit.success) return fail(res, 422, 'Invalid notification limit', 'VALIDATION_ERROR');
   const notifications = await prisma.notification.findMany({
     where: { OR: [{ recipient: req.user!.username }, { recipient: '*' }] },
-    include: { readStates: { where: { username: req.user!.username } } },
-    orderBy: { createdAt: 'desc' }
+    include: { readStates: { where: { username: req.user!.username }, select: { notificationId: true } } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit.data
   });
   return ok(
     res,

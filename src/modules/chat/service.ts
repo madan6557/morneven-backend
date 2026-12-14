@@ -1,4 +1,4 @@
-import { AccountStatus, Track } from '@prisma/client';
+import { AccountStatus, Track, type Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma.js';
 import { emitToUsers } from '../../realtime/events.js';
 
@@ -52,8 +52,10 @@ const upsertSystemConversation = async (
   const existing = await db.chatConversation.findUnique({ where: { id } });
   if (!existing) {
     return {
-      conversation: await db.chatConversation.create({
-        data: {
+      conversation: await db.chatConversation.upsert({
+        where: { id },
+        update: {},
+        create: {
           id,
           kind: data.kind,
           name: data.name,
@@ -103,6 +105,9 @@ const upsertMember = async (
   return changed;
 };
 
+const divisionStatus = (level: number, userTrack: Track, division: Track) =>
+  level >= 7 || (level >= 1 && userTrack === division) ? 'active' : 'removed';
+
 export const ensureInstituteConversation = async (db: ChatDb = prisma, options: SyncOptions = {}) => {
   const result = await upsertSystemConversation(db, 'conv-institute', {
     kind: 'institute',
@@ -145,8 +150,7 @@ export const syncDivisionMembership = async (
         source: { track: divisionTrack }
     });
 
-    const shouldJoin = level >= 7 || (level >= 1 && divisionTrack === track);
-    const changed = await upsertMember(db, conversationId, username, level >= 7 ? 'admin' : 'member', shouldJoin ? 'active' : 'removed');
+    const changed = await upsertMember(db, conversationId, username, level >= 7 ? 'admin' : 'member', divisionStatus(level, track, divisionTrack));
     if (options.emit !== false && (result.created || result.changed || changed)) {
       await emitSystemConversationChange(
         db,
@@ -246,44 +250,69 @@ export const revokeConversationAccessForUser = async (
   }
 };
 
-export const reconcileAutoMemberships = async (db: ChatDb = prisma, options: SyncOptions = {}) => {
-  const users = await db.user.findMany({ select: { username: true, track: true, level: true, accountStatus: true } });
-  const activeUsernames = users
-    .filter((user: { level: number; accountStatus: AccountStatus }) => user.level >= 1 && user.accountStatus === AccountStatus.active)
-    .map((user: { username: string }) => user.username);
-  const activeUserSet = new Set(activeUsernames);
+type RosterMember = { username: string; role: string; status: string };
 
-  await ensureInstituteConversation(db, { emit: options.emit });
-
-  for (const user of users) {
-    const effectiveLevel = user.accountStatus === AccountStatus.active ? user.level : 0;
-    await ensureInstituteMembership(user.username, effectiveLevel, db, { emit: options.emit });
-    await syncDivisionMembership(user.username, user.track, effectiveLevel, db, { emit: options.emit });
-  }
-
-  const removedInstituteMembers = await db.chatConversationMember.findMany({
-    where: { conversationId: 'conv-institute', username: { notIn: activeUsernames }, status: { not: 'removed' } },
-    select: { username: true }
+// Compare and repair one system room at a time. Ordinary conversation reads
+// now check each room in one read instead of looking up every user separately.
+async function reconcileRoom(db: Prisma.TransactionClient, id: string, data: { kind: string; name: string; source: Record<string, unknown> },
+  desired: RosterMember[], removeUnlisted: boolean, options: SyncOptions) {
+  const room = await upsertSystemConversation(db, id, data);
+  const members = await db.chatConversationMember.findMany({
+    where: { conversationId: id }, select: { username: true, role: true, status: true },
   });
-  if (removedInstituteMembers.length) {
-    await db.chatConversationMember.updateMany({
-      where: { conversationId: 'conv-institute', username: { notIn: activeUsernames } },
-      data: { status: 'removed' }
-    });
-    if (options.emit !== false) {
-      await emitSystemConversationChange(
-        db,
-        'conv-institute',
-        'chat.conversation.updated',
-        removedInstituteMembers.map((member: { username: string }) => member.username)
-      );
+  const existing = new Map(members.map(member => [member.username, member]));
+  const additions: Prisma.ChatConversationMemberCreateManyInput[] = [];
+  const updates = new Map<string, { role: string; status: string; names: string[] }>();
+  const affected: string[] = [];
+  for (const member of desired) {
+    const current = existing.get(member.username);
+    existing.delete(member.username);
+    if (current?.role === member.role && current.status === member.status) continue;
+    affected.push(member.username);
+    if (!current) {
+      additions.push({ conversationId: id, ...member });
+    } else {
+      const key = member.role + '/' + member.status;
+      const group = updates.get(key) ?? { role: member.role, status: member.status, names: [] };
+      group.names.push(member.username);
+      updates.set(key, group);
     }
   }
+  if (additions.length) await db.chatConversationMember.createMany({ data: additions, skipDuplicates: true });
+  for (const { role, status, names } of updates.values()) {
+    await db.chatConversationMember.updateMany({ where: { conversationId: id, username: { in: names } }, data: { role, status } });
+  }
+  if (removeUnlisted) {
+    const removed = [...existing.values()].filter(member => member.status !== 'removed').map(member => member.username);
+    if (removed.length) {
+      await db.chatConversationMember.updateMany({ where: { conversationId: id, username: { in: removed } }, data: { status: 'removed' } });
+      for (const name of removed) affected.push(name);
+    }
+  }
+  if (options.emit !== false && (room.changed || affected.length)) {
+    await emitSystemConversationChange(db, id, room.created ? 'chat.conversation.created' : 'chat.conversation.updated', affected);
+  }
+}
 
-  const teams = await db.team.findMany({ select: { id: true, name: true, leader: true, members: true } });
+export const reconcileAutoMemberships = async (db: Prisma.TransactionClient = prisma, options: SyncOptions = {}) => {
+  const [users, teams] = await Promise.all([
+    db.user.findMany({ where: { isBot: false }, select: { username: true, track: true, level: true, accountStatus: true } }),
+    db.team.findMany({ select: { id: true, name: true, leader: true, members: true } }),
+  ]);
+  const personnel = users.map(user => ({ ...user, level: user.accountStatus === AccountStatus.active ? user.level : 0 }));
+  const active = new Set(personnel.filter(user => user.level >= 1).map(user => user.username));
+  await reconcileRoom(db, 'conv-institute', { kind: 'institute', name: 'Institute - All Personnel', source: { institute: true } },
+    personnel.map(user => ({ username: user.username, role: 'member', status: active.has(user.username) ? 'active' : 'removed' })), true, options);
+  if (personnel.length) {
+    for (const division of tracks) {
+      await reconcileRoom(db, 'conv-div-' + division, { kind: 'division', name: 'Division - ' + division.toUpperCase(), source: { track: division } },
+        personnel.map(user => ({ username: user.username, role: user.level >= 7 ? 'admin' : 'member', status: divisionStatus(user.level, user.track, division) })), false, options);
+    }
+  }
   for (const team of teams) {
-    const members = Array.isArray(team.members) ? (team.members as string[]) : [];
-    const activeMembers = [team.leader, ...members].filter((username) => activeUserSet.has(username));
-    await syncTeamGroup(team.id, team.name, activeMembers, db, { emit: options.emit });
+    const names = new Set([team.leader, ...(Array.isArray(team.members) ? team.members : [])]);
+    const members = [...names].filter((name): name is string => typeof name === 'string' && active.has(name));
+    await reconcileRoom(db, 'conv-team-' + team.id, { kind: 'team', name: 'Team - ' + team.name, source: { teamId: team.id } },
+      members.map(username => ({ username, role: 'member', status: 'active' })), true, options);
   }
 };

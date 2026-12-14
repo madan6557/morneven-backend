@@ -5,7 +5,7 @@ import { auth } from '../../middleware/auth.js';
 import { prisma } from '../../config/prisma.js';
 import { fail, ok } from '../../utils/response.js';
 import { getSearchQuery, paginated, parsePagination } from '../../utils/pagination.js';
-import { projectStatusFromApi, roleForLevel, serializeGalleryItem, serializeProject } from '../../utils/serializers.js';
+import { publicAuthor, projectStatusFromApi, roleForLevel, serializeGalleryItem, serializeProject } from '../../utils/serializers.js';
 import { writeAudit } from '../../utils/audit.js';
 import { createNotification } from '../notifications/service.js';
 import { ensureInstituteMembership, syncDivisionMembership, syncTeamGroup } from '../chat/service.js';
@@ -267,7 +267,7 @@ managementRouter.post('/requests/:id/decide', auth, async (req, res) => {
           uploadedBy: requester.id,
           tags: { create: Array.isArray(item.tags) ? item.tags.map((tag: string) => ({ tag })) : [] }
         },
-        include: { tags: true, uploader: true }
+        include: { tags: true, uploader: publicAuthor }
       });
       await appendSyncChange(tx, { entity: 'gallery', id: galleryItem.id, action: 'upsert', record: serializeGalleryItem(galleryItem), actorId: req.user!.id });
       await bumpQuota(tx, requester.username, 'monthly', monthKey());
@@ -277,6 +277,7 @@ managementRouter.post('/requests/:id/decide', auth, async (req, res) => {
       const projectPayload = (payload.project ?? {}) as Record<string, any>;
       const createdProject = await tx.project.create({
         data: {
+          creatorId: requester.id,
           title: String(projectPayload.title ?? 'Untitled project'),
           status: projectStatusFromApi(projectPayload.status ?? 'Planning'),
           thumbnail: String(projectPayload.thumbnail ?? ''),
