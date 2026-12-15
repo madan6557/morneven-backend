@@ -1,0 +1,147 @@
+services:
+  morneven-db:
+    image: postgres:16-alpine
+    container_name: morneven-db
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=50
+      - -c
+      - wal_buffers=8MB
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - random_page_cost=1.1
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-morneven}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-morneven}
+      TZ: ${TZ:-Asia/Makassar}
+    volumes:
+      - morneven_db_data:/var/lib/postgresql/data
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    memswap_limit: 768m
+    cpus: "1.0"
+    pids_limit: 128
+    networks:
+      - morneven-data-internal
+    labels:
+      - "traefik.enable=false"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-morneven} -d $${POSTGRES_DB:-morneven}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  morneven-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: morneven-backend
+    restart: unless-stopped
+    depends_on:
+      morneven-db:
+        condition: service_healthy
+    user: "node"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 768m
+    memswap_limit: 1024m
+    cpus: "1.5"
+    pids_limit: 256
+    volumes:
+      - morneven_backend_storage:/app/storage
+    environment:
+      TZ: ${TZ:-Asia/Makassar}
+      NODE_ENV: production
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      NODE_OPTIONS: "--max-old-space-size=384"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-morneven}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@morneven-db:5432/${POSTGRES_DB:-morneven}?schema=public
+      PRISMA_CONNECTION_LIMIT: "8"
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://morneven.com,https://www.morneven.com}
+      TRUST_CLOUDFLARE_PROXY: "true"
+      TRUST_PROXY_HOPS: "2"
+      EXPOSE_VERSION_PUBLIC: "false"
+      SECURITY_LEVEL: "5"
+      SECURITY_BLOCK_TTL_MS: "900000"
+      SECURITY_RETENTION_DAYS: "90"
+      RATE_LIMIT_WINDOW_MS: "900000"
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      AUTH_RATE_LIMIT_WINDOW_MS: "900000"
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-15}
+      MIGRATION_RATE_LIMIT_WINDOW_MS: "900000"
+      MIGRATION_RATE_LIMIT_MAX: "5000"
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_PATH: /app/storage
+      LOCAL_STORAGE_BASE_PATH: /storage
+      MAX_UPLOAD_MB: "20"
+      MAX_DAILY_UPLOAD_COUNT: "25"
+      MAX_DAILY_UPLOAD_MB: "50"
+      MAX_CONCURRENT_UPLOADS: "4"
+      MAX_CONCURRENT_BCRYPT: "4"
+      WS_MAX_CONNECTIONS_PER_IP: "5"
+      WS_MAX_CONNECTIONS_TOTAL: "300"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET (>=16 chars)}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET (>=16 chars)}
+      SECURITY_HASH_PEPPER: ${SECURITY_HASH_PEPPER:?Set SECURITY_HASH_PEPPER (>=16 chars)}
+      # Optional maintenance keys (uncomment and set >=16 chars only when needed; do not leave empty)
+      # MIGRATION_KEY: ${MIGRATION_KEY}
+      # EXTRACTION_KEY: ${EXTRACTION_KEY}
+      BOT_MANAGER_KEY: ${BOT_MANAGER_KEY:?Set BOT_MANAGER_KEY (>=16 chars)}
+      BOT_MANAGER_ENCRYPTION_KEY: ${BOT_MANAGER_ENCRYPTION_KEY:?Set BOT_MANAGER_ENCRYPTION_KEY (>=32 chars)}
+      BOT_MANAGER_SYNC_TOKEN: ${BOT_MANAGER_SYNC_TOKEN:?Set BOT_MANAGER_SYNC_TOKEN (>=16 chars)}
+      ZEROCLAW_INTERNAL_BASE_URL: http://morneven-zeroclaw:8080
+      ZEROCLAW_MORNEVEN_RELOAD_TOKEN: ${ZEROCLAW_MORNEVEN_RELOAD_TOKEN:?Set ZEROCLAW_MORNEVEN_RELOAD_TOKEN (>=16 chars)}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      MORNEVEN_OPS_INGEST_URL: ${MORNEVEN_OPS_INGEST_URL:-https://ops.morneven.com/api/v1/security/ingest}
+      MORNEVEN_OPS_INGEST_SECRET: ${MORNEVEN_OPS_INGEST_SECRET:-}
+      SECURITY_ALERT_TELEGRAM_BOT_TOKEN: ${SECURITY_ALERT_TELEGRAM_BOT_TOKEN:-}
+      SECURITY_ALERT_TELEGRAM_CHAT_ID: ${SECURITY_ALERT_TELEGRAM_CHAT_ID:-}
+      SECURITY_ALERT_TELEGRAM_TOPIC_ID: ${SECURITY_ALERT_TELEGRAM_TOPIC_ID:-}
+      SECURITY_ALERT_COOLDOWN_MS: "60000"
+    networks:
+      - dokploy-network
+      - morneven-data-internal
+      - morneven-bot-internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.morneven-backend.rule=Host(`api.morneven.com`) || Host(`backend.morneven.com`)"
+      - "traefik.http.routers.morneven-backend.entrypoints=web"
+      - "traefik.http.services.morneven-backend.loadbalancer.server.port=8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+volumes:
+  morneven_db_data:
+  morneven_backend_storage:
+
+networks:
+  dokploy-network:
+    external: true
+  morneven-data-internal:
+    external: true
+  morneven-bot-internal:
+    external: true
