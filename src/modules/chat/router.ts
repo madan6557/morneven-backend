@@ -6,12 +6,13 @@ import { prisma } from '../../config/prisma.js';
 import { fail, ok } from '../../utils/response.js';
 import { paginated, parsePagination } from '../../utils/pagination.js';
 import { createNotification } from '../notifications/service.js';
-import { getChatUnreadCount } from '../me/badges.js';
+import { getChatUnreadCount, getChatUnreadCounts } from '../me/badges.js';
 import { reconcileAutoMemberships } from './service.js';
 import { emitNavigationBadgesUpdated, emitToUsers } from '../../realtime/events.js';
 import { writeAudit } from '../../utils/audit.js';
 import { env } from '../../config/env.js';
 import { buildObjectProxyUrl, isReadableObjectPath, normalizeObjectPath } from '../files/object-path.js';
+import { botJobLifetimeMs, connected, dmBotPolicy, enqueueBotRuns, publicBot } from '../member-bots/service.js';
 
 export const chatRouter = Router();
 
@@ -20,6 +21,7 @@ const messageSchema = z.object({
   clientId: z.string().min(8).max(128).optional(),
   text: z.string().optional().default(''),
   attachments: z.array(z.record(z.unknown())).optional().default([]),
+  botContent: z.boolean().optional().default(false),
   replyTo: z.record(z.unknown()).optional()
 });
 
@@ -115,6 +117,7 @@ const serializeConversation = (conversation: ConversationWithMembers) => ({
   })),
   source: conversation.source ?? undefined,
   systemManaged: conversation.systemManaged,
+  memberBotId: conversation.memberBotId,
   botPolicy: conversation.botPolicy ?? botPolicyDefault,
   createdBy: conversation.createdBy,
   createdAt: conversation.createdAt.toISOString()
@@ -465,8 +468,12 @@ chatRouter.patch('/conversations/:id/bot-policy', auth, async (req, res) => {
   if (!canManage(conversation, req.user!.username)) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
   const nextPolicy = parsed.data;
   if (nextPolicy.allowedIdentityIds.length) {
-    const identities = await prisma.botManagerIdentity.findMany({ where: { id: { in: nextPolicy.allowedIdentityIds } }, select: { id: true } });
-    const found = new Set(identities.map((identity) => identity.id));
+    const [legacy, owned] = await Promise.all([
+      prisma.botManagerIdentity.findMany({ where: { id: { in: nextPolicy.allowedIdentityIds } }, select: { id: true } }),
+      prisma.memberBot.findMany({ where: { id: { in: nextPolicy.allowedIdentityIds }, allowMemberChat: true, active: true,
+        owner: { accountStatus: 'active' } }, select: { id: true } })
+    ]);
+    const found = new Set([...legacy, ...owned].map((identity) => identity.id));
     if (nextPolicy.allowedIdentityIds.some((id) => !found.has(id))) {
       return fail(res, 422, 'One or more bot identities do not exist', 'BOT_IDENTITY_NOT_FOUND');
     }
@@ -489,6 +496,10 @@ chatRouter.get('/conversations/:id/available-bots', auth, async (req, res) => {
   if (!conversation) return fail(res, 404, 'Conversation not found', 'NOT_FOUND');
   if (!getActiveMember(conversation, req.user!.username)) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
   const policy = normalizeBotPolicy(conversation.botPolicy);
+  const memberBots = await prisma.memberBot.findMany({ where: { active: true, account: { accountStatus: 'active' },
+    owner: { accountStatus: 'active' }, ...(conversation.memberBotId ? { id: conversation.memberBotId,
+      OR: [{ ownerId: req.user!.id }, { allowMemberChat: true }] } : { allowMemberChat: true }) },
+    include: { account: { select: { username: true } }, connection: { select: { lastSeenAt: true } } }, orderBy: { name: 'asc' }, take: 200 });
   const identities = await prisma.botManagerIdentity.findMany({
     where: { isActive: true },
     select: { id: true, slug: true, name: true, roleTitle: true, profileImageUrl: true, chatAccess: true },
@@ -514,13 +525,58 @@ chatRouter.get('/conversations/:id/available-bots', auth, async (req, res) => {
       ...(denialReason ? { denialReason } : {})
     };
   });
-  return ok(res, available);
+  return ok(res, [...memberBots.map((bot) => ({ ...publicBot(bot), personalityId: bot.id, slug: bot.account?.username,
+    roleTitle: 'Bot', avatarUrl: null, personalityMode: 'respond', online: connected(bot.connection?.lastSeenAt),
+    canManageContent: conversation.memberBotId === bot.id && bot.ownerId === req.user!.id && bot.allowContent,
+    effectiveAllowed: conversation.memberBotId === bot.id || (policy.mode !== 'disabled' && policy.allowedIdentityIds.includes(bot.id))
+  })), ...available]);
+});
+
+chatRouter.post('/bot-dm', auth, async (req, res) => {
+  const input = z.object({ botId: z.string().uuid() }).safeParse(req.body);
+  if (!input.success) return fail(res, 422, 'Invalid bot', 'VALIDATION_ERROR');
+  if (req.user!.role === 'guest') return fail(res, 403, 'Forbidden', 'FORBIDDEN');
+  const bot = await prisma.memberBot.findFirst({ where: { id: input.data.botId, active: true, account: { accountStatus: 'active' },
+    owner: { accountStatus: 'active' }, OR: [{ ownerId: req.user!.id }, { allowMemberChat: true }] }, include: { account: true } });
+  if (!bot?.account) return fail(res, 404, 'Bot not available', 'NOT_FOUND');
+  const username = req.user!.username;
+  const conversation = await prisma.chatConversation.upsert({ where: { createdBy_memberBotId: { createdBy: username, memberBotId: bot.id } },
+    create: { kind: 'dm', name: bot.name, createdBy: username, memberBotId: bot.id, botPolicy: dmBotPolicy(bot.id),
+      members: { create: [{ username, role: 'owner' }, { username: bot.account.username, role: 'member' }] } }, update: {}, include: conversationInclude });
+  return ok(res, serializeConversation(conversation));
+});
+
+chatRouter.get('/conversations/:id/bot-runs', auth, async (req, res) => {
+  const conversation = await getConversation(req.params.id);
+  if (!conversation || !getActiveMember(conversation, req.user!.username)) return fail(res, 404, 'Conversation not found', 'NOT_FOUND');
+  const runs = await prisma.memberBotRun.findMany({ where: { conversationId: conversation.id }, orderBy: { createdAt: 'desc' }, take: 100,
+    include: { bot: { select: { name: true, connection: { select: { lastSeenAt: true } } } } } });
+  return ok(res, runs.map(run => ({ id: run.id, triggerMessageId: run.triggerMessageId, botName: run.bot.name,
+    status: (run.status === 'queued' || run.status === 'running') && Date.now() - run.createdAt.getTime() >= botJobLifetimeMs ? 'failed'
+      : run.status === 'queued' && !connected(run.bot.connection?.lastSeenAt) ? 'offline' : run.status })));
 });
 
 chatRouter.get('/conversations/:id/messages', auth, async (req, res) => {
   const conversation = await getConversation(req.params.id);
   if (!conversation) return fail(res, 404, 'Conversation not found', 'NOT_FOUND');
   if (!getActiveMember(conversation, req.user!.username)) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
+
+  if (req.query.cursor !== undefined || req.query.around !== undefined || req.query.q !== undefined) {
+    const input = z.object({ cursor: z.union([z.literal('latest'), z.coerce.number().int().positive()]).optional(),
+      around: z.string().min(1).max(160).optional(), q: z.string().trim().min(2).max(120).optional() }).safeParse(req.query);
+    if (!input.success) return fail(res, 422, 'Invalid message lookup', 'VALIDATION_ERROR');
+    const { cursor, around, q } = input.data;
+    const base = { conversationId: conversation.id, deletedAt: null };
+    const anchor = around ? await prisma.chatMessage.findFirst({ where: { ...base, id: around }, select: { serverSequence: true } }) : null;
+    if (around && !anchor) return fail(res, 404, 'Message not found', 'NOT_FOUND');
+    const rows = await prisma.chatMessage.findMany({ where: { ...base,
+      ...(q ? { text: { contains: q, mode: 'insensitive' as const } } : {}),
+      ...(anchor ? { serverSequence: { lte: anchor.serverSequence + 20 } }
+        : typeof cursor === 'number' ? { serverSequence: { lt: cursor } } : {}) },
+      orderBy: [{ serverSequence: 'desc' }, { createdAt: 'desc' }], take: 51 });
+    const messages = rows.slice(0, 50).reverse().map(normalizeMessageAttachments);
+    return ok(res, { messages, nextCursor: rows.length > 50 ? messages[0].serverSequence : null });
+  }
 
   const { page, pageSize, skip, take } = parsePagination(req, { pageSize: 50, maxPageSize: 100 });
   const where = { conversationId: conversation.id };
@@ -544,8 +600,15 @@ chatRouter.post('/messages', auth, async (req, res) => {
 
   const existing = await findIdempotentMessage(conversation.id, parsed.data.clientId);
   if (existing) return ok(res, normalizeMessageAttachments(existing));
-  const serverSequence = await nextServerSequence(conversation.id);
-  const message = await prisma.chatMessage.create({
+  if (parsed.data.botContent) {
+    const bot = conversation.memberBotId && await prisma.memberBot.findFirst({ where: { id: conversation.memberBotId, ownerId: req.user!.id, allowContent: true, active: true } });
+    if (!bot || conversation.kind !== 'dm' || !parsed.data.text.trim()) return fail(res, 403, 'Only the bot owner can manage content in a bot DM', 'BOT_CONTENT_FORBIDDEN');
+  }
+  const { message, replay } = await prisma.$transaction(async (tx) => {
+    const { lastServerSequence } = await tx.chatConversation.update({ where: { id: conversation.id }, data: { lastServerSequence: { increment: 1 } } });
+    const prior = parsed.data.clientId ? await tx.chatMessage.findUnique({ where: { conversationId_clientId: { conversationId: conversation.id, clientId: parsed.data.clientId } } }) : null;
+    if (prior) return { message: prior, replay: true };
+    const message = await tx.chatMessage.create({
     data: {
       conversationId: conversation.id,
       clientId: parsed.data.clientId ?? null,
@@ -555,10 +618,14 @@ chatRouter.post('/messages', auth, async (req, res) => {
       attachments: parsed.data.attachments as Prisma.InputJsonArray,
       replyTo: parsed.data.replyTo as Prisma.InputJsonObject | undefined,
       deliveryStatus: 'sent',
-      serverSequence,
+      serverSequence: lastServerSequence,
       metadata: {}
     }
+    });
+    await enqueueBotRuns(tx, conversation, message, req.user!, parsed.data.botContent);
+    return { message, replay: false };
   });
+  if (replay) return ok(res, normalizeMessageAttachments(message));
   await notifyMentionedMembers(conversation, req.user!.username, parsed.data.text);
   const recipients = activeUsernames(conversation);
   emitToUsers(recipients, 'chat.message.created', normalizeMessageAttachments(message) as unknown as Record<string, unknown>);
@@ -572,6 +639,7 @@ chatRouter.post('/messages', auth, async (req, res) => {
 });
 
 chatRouter.post('/bot/messages', async (req, res) => {
+  if (!env.mornevenLegacyBotRuntimeEnabled) return fail(res, 404, 'Route not found', 'NOT_FOUND');
   if (!requireZeroClawAccess(req, res)) return;
   const parsed = botMessageSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'Validation failed', 'VALIDATION_ERROR', parsed.error.flatten());
@@ -660,7 +728,7 @@ chatRouter.post('/dm', auth, async (req, res) => {
   if (!target) return fail(res, 422, 'Target username is required', 'VALIDATION_ERROR');
   if (target === req.user!.username) return fail(res, 422, 'Cannot create DM with yourself', 'VALIDATION_ERROR');
   const targetUser = await prisma.user.findFirst({
-    where: { username: { equals: target, mode: 'insensitive' }, accountStatus: AccountStatus.active, level: { gte: 1 } }
+    where: { username: { equals: target, mode: 'insensitive' }, accountStatus: AccountStatus.active, level: { gte: 1 }, isBot: false }
   });
   if (!targetUser) return fail(res, 404, 'Target personnel is not available for chat', 'NOT_FOUND');
 
@@ -703,6 +771,7 @@ chatRouter.post('/groups', auth, async (req, res) => {
     where: {
       OR: invitees.map((username) => ({ username: { equals: username, mode: 'insensitive' } })),
       accountStatus: AccountStatus.active,
+      isBot: false,
       level: { gte: 1 }
     },
     select: { username: true }
@@ -716,6 +785,7 @@ chatRouter.post('/groups', auth, async (req, res) => {
       kind: 'group',
       name: parsed.data.name,
       createdBy: req.user!.username,
+      botPolicy: { ...botPolicyDefault, mode: 'mention-only' },
       members: {
         create: [
           { username: req.user!.username, role: 'owner', status: 'active' },
@@ -738,11 +808,13 @@ chatRouter.post('/conversations/:id/invites', auth, async (req, res) => {
   if (!parsed.success) return fail(res, 422, 'Validation failed', 'VALIDATION_ERROR', parsed.error.flatten());
   const conversation = await getConversation(req.params.id);
   if (!conversation) return fail(res, 404, 'Conversation not found', 'NOT_FOUND');
+  if (conversation.memberBotId) return fail(res, 403, 'Bot direct conversations have fixed membership', 'FORBIDDEN');
   if (conversation.systemManaged || !canManage(conversation, req.user!.username)) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
 
   const inviteUsers = await prisma.user.findMany({
     where: {
       OR: parsed.data.usernames.map((username) => ({ username: { equals: username, mode: 'insensitive' } })),
+      isBot: false,
       accountStatus: AccountStatus.active,
       level: { gte: 1 }
     },
@@ -792,7 +864,7 @@ chatRouter.post('/conversations/:id/kick', auth, async (req, res) => {
   const parsed = memberSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'Validation failed', 'VALIDATION_ERROR', parsed.error.flatten());
   const conversation = await getConversation(req.params.id);
-  if (!conversation || conversation.systemManaged) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
+  if (!conversation || conversation.systemManaged || conversation.memberBotId) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
   if (!canManage(conversation, req.user!.username)) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
   const actor = getActiveMember(conversation, req.user!.username);
   const target = conversation.members.find((member) => member.username === parsed.data.username && member.status === 'active');
@@ -816,6 +888,11 @@ chatRouter.post('/conversations/:id/leave', auth, async (req, res) => {
   const member = getActiveMember(conversation, req.user!.username);
   if (!member) return fail(res, 404, 'Membership not found', 'NOT_FOUND');
   const previousRecipients = activeUsernames(conversation);
+  if (conversation.memberBotId) {
+    await deleteManualConversation(conversation.id, req.user!.username);
+    emitToUsers(previousRecipients, 'chat.conversation.deleted', { id: conversation.id });
+    return ok(res, { left: true, deleted: true });
+  }
   await prisma.chatConversationMember.update({ where: { id: member.id }, data: { status: 'removed' } });
   const next = await ensureManualConversationHasAdminOrDelete((await getConversation(conversation.id))!);
   if (next.deleted) {
@@ -843,7 +920,7 @@ chatRouter.put('/conversations/:id/member-role', auth, async (req, res) => {
   const parsed = memberRoleSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'Validation failed', 'VALIDATION_ERROR', parsed.error.flatten());
   const conversation = await getConversation(req.params.id);
-  if (!conversation || conversation.systemManaged) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
+  if (!conversation || conversation.systemManaged || conversation.memberBotId) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
   if (getActiveMember(conversation, req.user!.username)?.role !== 'owner') return fail(res, 403, 'Forbidden', 'FORBIDDEN');
   const target = getActiveMember(conversation, parsed.data.username);
   if (!target) return fail(res, 404, 'Member not found', 'NOT_FOUND');
@@ -898,21 +975,5 @@ chatRouter.post('/read', auth, async (req, res) => {
 chatRouter.get('/unread-count', auth, async (req, res) => ok(res, { count: await getChatUnreadCount(req.user!) }));
 
 chatRouter.get('/unread-counts', auth, async (req, res) => {
-  const conversations = await prisma.chatConversation.findMany({
-    where: { members: { some: { username: req.user!.username, status: 'active' } } },
-    include: { readStates: { where: { username: req.user!.username } } }
-  });
-  const counts: Record<string, number> = {};
-  for (const conversation of conversations) {
-    const lastReadAt = conversation.readStates[0]?.lastReadAt ?? new Date(0);
-    counts[conversation.id] = await prisma.chatMessage.count({
-      where: {
-        conversationId: conversation.id,
-        author: { not: req.user!.username },
-        system: false,
-        createdAt: { gt: lastReadAt }
-      }
-    });
-  }
-  return ok(res, counts);
+  return ok(res, await getChatUnreadCounts(req.user!));
 });

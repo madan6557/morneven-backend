@@ -165,79 +165,77 @@ export const engagementFor = (engagement: Map<string, ViewerEngagement>, key: Co
 export const setGalleryReaction = async (
   userId: string,
   entityId: string,
-  reaction: 'like' | 'dislike' | null
+  reaction: 'like' | 'dislike' | null,
+  tx: Prisma.TransactionClient
 ) => {
   const entityType = EntityType.gallery;
-  return prisma.$transaction(async (tx) => {
-    await ensureContentMetric(tx, entityType, entityId);
-    const existing = await tx.contentReaction.findMany({
-      where: {
-        entityType,
-        entityId,
-        userId,
-        kind: { in: [ContentReactionKind.like, ContentReactionKind.dislike] }
-      }
-    });
-
-    const hadLike = existing.some((row) => row.kind === ContentReactionKind.like);
-    const hadDislike = existing.some((row) => row.kind === ContentReactionKind.dislike);
-    const wantsLike = reaction === 'like';
-    const wantsDislike = reaction === 'dislike';
-
-    await tx.contentReaction.deleteMany({
-      where: {
-        entityType,
-        entityId,
-        userId,
-        kind: { in: [ContentReactionKind.like, ContentReactionKind.dislike] }
-      }
-    });
-
-    if (reaction) {
-      await tx.contentReaction.create({
-        data: {
-          entityType,
-          entityId,
-          userId,
-          kind: reaction === 'like' ? ContentReactionKind.like : ContentReactionKind.dislike
-        }
-      });
+  await ensureContentMetric(tx, entityType, entityId);
+  const existing = await tx.contentReaction.findMany({
+    where: {
+      entityType,
+      entityId,
+      userId,
+      kind: { in: [ContentReactionKind.like, ContentReactionKind.dislike] }
     }
+  });
 
-    return tx.contentMetric.update({
-      where: { entityType_entityId: { entityType, entityId } },
+  const hadLike = existing.some((row) => row.kind === ContentReactionKind.like);
+  const hadDislike = existing.some((row) => row.kind === ContentReactionKind.dislike);
+  const wantsLike = reaction === 'like';
+  const wantsDislike = reaction === 'dislike';
+
+  await tx.contentReaction.deleteMany({
+    where: {
+      entityType,
+      entityId,
+      userId,
+      kind: { in: [ContentReactionKind.like, ContentReactionKind.dislike] }
+    }
+  });
+
+  if (reaction) {
+    await tx.contentReaction.create({
       data: {
-        likes: { increment: (wantsLike ? 1 : 0) - (hadLike ? 1 : 0) },
-        dislikes: { increment: (wantsDislike ? 1 : 0) - (hadDislike ? 1 : 0) }
+        entityType,
+        entityId,
+        userId,
+        kind: reaction === 'like' ? ContentReactionKind.like : ContentReactionKind.dislike
       }
     });
+  }
+
+  return tx.contentMetric.update({
+    where: { entityType_entityId: { entityType, entityId } },
+    data: {
+      likes: { increment: (wantsLike ? 1 : 0) - (hadLike ? 1 : 0) },
+      dislikes: { increment: (wantsDislike ? 1 : 0) - (hadDislike ? 1 : 0) }
+    }
   });
 };
 
-export const setLoreStar = async (userId: string, entityType: EntityType, entityId: string, starred: boolean) =>
-  prisma.$transaction(async (tx) => {
-    await ensureContentMetric(tx, entityType, entityId);
-    const existing = await tx.contentReaction.findFirst({
-      where: { entityType, entityId, userId, kind: ContentReactionKind.star }
-    });
-
-    if (starred && !existing) {
-      await tx.contentReaction.create({
-        data: { entityType, entityId, userId, kind: ContentReactionKind.star }
-      });
-      return tx.contentMetric.update({
-        where: { entityType_entityId: { entityType, entityId } },
-        data: { stars: { increment: 1 } }
-      });
-    }
-
-    if (!starred && existing) {
-      await tx.contentReaction.delete({ where: { id: existing.id } });
-      return tx.contentMetric.update({
-        where: { entityType_entityId: { entityType, entityId } },
-        data: { stars: { decrement: 1 } }
-      });
-    }
-
-    return tx.contentMetric.findUniqueOrThrow({ where: { entityType_entityId: { entityType, entityId } } });
+export const setLoreStar = async (userId: string, entityType: EntityType, entityId: string, starred: boolean, tx: Prisma.TransactionClient) => {
+  await ensureContentMetric(tx, entityType, entityId);
+  const existing = await tx.contentReaction.findFirst({
+    where: { entityType, entityId, userId, kind: ContentReactionKind.star }
   });
+
+  if (starred && !existing) {
+    await tx.contentReaction.create({
+      data: { entityType, entityId, userId, kind: ContentReactionKind.star }
+    });
+    return tx.contentMetric.update({
+      where: { entityType_entityId: { entityType, entityId } },
+      data: { stars: { increment: 1 } }
+    });
+  }
+
+  if (!starred && existing) {
+    await tx.contentReaction.delete({ where: { id: existing.id } });
+    return tx.contentMetric.update({
+      where: { entityType_entityId: { entityType, entityId } },
+      data: { stars: { decrement: 1 } }
+    });
+  }
+
+  return tx.contentMetric.findUniqueOrThrow({ where: { entityType_entityId: { entityType, entityId } } });
+};

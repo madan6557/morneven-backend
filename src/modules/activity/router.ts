@@ -4,7 +4,7 @@ import { auth } from '../../middleware/auth.js';
 import { prisma } from '../../config/prisma.js';
 import { fail, ok } from '../../utils/response.js';
 import { getSearchQuery, paginated, parsePagination } from '../../utils/pagination.js';
-import { dateOnly, entityTypeToCategory, serializeDiscussionComments } from '../../utils/serializers.js';
+import { publicAuthor, dateOnly, entityTypeToCategory, serializeDiscussionComments } from '../../utils/serializers.js';
 import { emptyMetric, loadContentMetrics, metricFor } from '../../utils/content-metrics.js';
 
 export const activityRouter = Router();
@@ -172,7 +172,8 @@ const summarizeViewers = async (entityType: EntityType, entityId: string) => {
   const events = await prisma.contentViewEvent.findMany({
     where: { entityType, entityId },
     select: { viewerKey: true, viewerKind: true },
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: 'desc' },
+    take: 500
   });
   const userById = await loadUsersForViewerEvents(events);
   return summarizeViewerEvents(events, userById);
@@ -192,8 +193,7 @@ const formatVisitBucketLabel = (date: Date, bucket: VisitBucket) => {
 };
 
 const loadContentDetail = async (entityType: ContentEntityType, entityId: string) => {
-  const rows = await loadContentRows(entityType, '');
-  const row = rows.find((item) => item.id === entityId);
+  const [row] = await loadContentRows(entityType, '', entityId);
   if (!row) return null;
 
   const key = { entityType, entityId };
@@ -201,13 +201,15 @@ const loadContentDetail = async (entityType: ContentEntityType, entityId: string
     loadContentMetrics([key]),
     prisma.comment.findMany({
       where: { entityType, entityId },
-      include: { author: true, replies: { include: { author: true }, orderBy: { createdAt: 'desc' } } },
-      orderBy: { createdAt: 'desc' }
+      include: { author: publicAuthor, replies: { include: { author: publicAuthor }, orderBy: { createdAt: 'desc' }, take: 50 } },
+      orderBy: { createdAt: 'desc' },
+      take: 200
     }),
     prisma.contentReaction.findMany({
       where: { entityType, entityId },
       include: { user: { select: { username: true, accountStatus: true } } },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      take: 300
     }),
     summarizeViewers(entityType, entityId)
   ]);
@@ -243,7 +245,8 @@ const countDiscussionItems = async () => {
   return comments + replies;
 };
 
-const loadContentRows = async (category: ContentEntityType | 'all', q: string) => {
+const loadContentRows = async (category: ContentEntityType | 'all', rawQuery: string, entityId?: string) => {
+  const q = rawQuery.trim().slice(0, 100);
   const entityTypes = category === 'all' ? contentEntityTypes : [category];
   const rows: Array<{
     id: string;
@@ -258,7 +261,7 @@ const loadContentRows = async (category: ContentEntityType | 'all', q: string) =
 
   if (entityTypes.includes(EntityType.gallery)) {
     const gallery = await prisma.galleryItem.findMany({
-      where: q
+      where: { id: entityId, ...(q
         ? {
             OR: [
               { title: { contains: q, mode: 'insensitive' } },
@@ -266,8 +269,10 @@ const loadContentRows = async (category: ContentEntityType | 'all', q: string) =
               { tags: { some: { tag: { contains: q, mode: 'insensitive' } } } }
             ]
           }
-        : undefined,
-      select: { id: true, title: true, thumbnail: true, mediaUrl: true, caption: true, uploadDate: true }
+        : {}) },
+      select: { id: true, title: true, thumbnail: true, mediaUrl: true, caption: true, uploadDate: true },
+      orderBy: { uploadDate: 'desc' },
+      take: 200
     });
     rows.push(
       ...gallery.map((item) => ({
@@ -287,6 +292,7 @@ const loadContentRows = async (category: ContentEntityType | 'all', q: string) =
   if (loreTypes.length) {
     const lore = await prisma.loreItem.findMany({
       where: {
+        id: entityId,
         category: { in: loreTypes },
         ...(q
           ? {
@@ -299,7 +305,9 @@ const loadContentRows = async (category: ContentEntityType | 'all', q: string) =
             }
           : {})
       },
-      select: { id: true, category: true, name: true, type: true, thumbnail: true, shortDesc: true, createdAt: true }
+      select: { id: true, category: true, name: true, type: true, thumbnail: true, shortDesc: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+      take: 200
     });
     rows.push(
       ...lore.map((item) => ({
@@ -321,11 +329,12 @@ const loadContentRows = async (category: ContentEntityType | 'all', q: string) =
 activityRouter.get('/overview', auth, async (req, res) => {
   if (!requireRegistered(req, res)) return;
 
-  const [galleryCount, loreCount, metrics, commentCounts] = await Promise.all([
+  const [galleryCount, loreCount, metrics, commentCounts, topByViews] = await Promise.all([
     prisma.galleryItem.count(),
     prisma.loreItem.count(),
     prisma.contentMetric.findMany({ where: { entityType: { in: [...contentEntityTypes] } } }),
-    countDiscussionItems()
+    countDiscussionItems(),
+    loadContentRows('all', '')
   ]);
 
   const totals = metrics.reduce(
@@ -338,9 +347,7 @@ activityRouter.get('/overview', auth, async (req, res) => {
     { ...emptyMetric }
   );
 
-  const topByViews = await loadContentRows('all', '');
-  const keys = topByViews.map((item) => ({ entityType: item.entityType, entityId: item.id }));
-  const [metricMap, discussionMap] = await Promise.all([loadContentMetrics(keys), loadCommentCounts(keys)]);
+  const metricMap = new Map(metrics.map(row => [row.entityType + ':' + row.entityId, row]));
   const leaders = topByViews
     .map((item) => {
       const key = { entityType: item.entityType, entityId: item.id };
@@ -350,12 +357,12 @@ activityRouter.get('/overview', auth, async (req, res) => {
         views: metric.views,
         likes: metric.likes,
         dislikes: metric.dislikes,
-        stars: metric.stars,
-        comments: discussionMap.get(`${item.entityType}:${item.id}`) ?? 0
+        stars: metric.stars
       };
     })
     .sort((a, b) => b.views - a.views || b.stars - a.stars || b.likes - a.likes || a.title.localeCompare(b.title))
     .slice(0, 6);
+  const discussionMap = await loadCommentCounts(leaders.map(item => ({ entityType: item.entityType, entityId: item.id })));
 
   return ok(res, {
     totals: {
@@ -365,7 +372,7 @@ activityRouter.get('/overview', auth, async (req, res) => {
       comments: commentCounts,
       ...totals
     },
-    leaders
+    leaders: leaders.map(item => ({ ...item, comments: discussionMap.get(`${item.entityType}:${item.id}`) ?? 0 }))
   });
 });
 

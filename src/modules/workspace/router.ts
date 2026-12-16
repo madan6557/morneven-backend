@@ -4,6 +4,7 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma.js';
 import { auth, canWriteGallery, canWriteLore, canWriteNews, canWriteProjects } from '../../middleware/auth.js';
+import { AuthorshipError, verifiedInteraction } from '../content-authorship/service.js';
 import { emitToUsers } from '../../realtime/events.js';
 import type { AuthUser } from '../../types/auth.js';
 import { fail, ok } from '../../utils/response.js';
@@ -40,6 +41,7 @@ function route(handler: (req: Request, res: Response, user: AuthUser) => Promise
   return (req: Request, res: Response, next: (error: unknown) => void) => {
     Promise.resolve(handler(req, res, req.user!)).catch((error: unknown) => {
       if (error instanceof WorkspaceError) return fail(res, error.status, error.message, error.status === 409 ? 'REVISION_CONFLICT' : 'WORKSPACE_ERROR');
+      if (error instanceof AuthorshipError) return fail(res, error.status, error.message, error.code);
       if (error instanceof z.ZodError) return fail(res, 422, error.issues[0]?.message ?? 'Invalid workspace data', 'VALIDATION_ERROR', error.issues);
       if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2034'].includes(error.code)) {
         return fail(res, 409, 'Someone saved changes first. Reload the latest revision.', 'REVISION_CONFLICT');
@@ -507,7 +509,7 @@ workspaceRouter.post('/projects/:projectId/comments', route(async (req, res, use
   const wanted = [...new Set([...body.matchAll(/@([\w.-]+)/g)].map((match) => match[1]))].filter((name) => name !== user.username).slice(0, 10);
   const users = wanted.length ? await prisma.user.findMany({ where: { username: { in: wanted }, accountStatus: 'active', role: { not: 'guest' } } }) : [];
   const recipients = (await Promise.all(users.map(async (person) => ({ person, allowed: await roleFor(row, person) })))).filter((entry) => entry.allowed).map(({ person }) => person.username);
-  const entry = await prisma.$transaction(async (tx) => {
+  const entry = await verifiedInteraction({ entityType: 'project', entityId: row.projectId }, async (tx) => {
     const comment = await tx.projectWorkspaceComment.create({ data: { projectId: row.projectId, author: user.username, body } });
     if (recipients.length) await tx.notification.createMany({
       data: recipients.map((recipient) => ({

@@ -2,11 +2,13 @@ import { Router } from 'express';
 import { EntityType, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma.js';
-import { auth, allow, canWriteProjects } from '../../middleware/auth.js';
+import { auth, allow, canWriteProjects, isDelegatedBotContent } from '../../middleware/auth.js';
+import { interactionRoute } from '../content-authorship/router.js';
+import { markAiPlaceholder, verifiedInteraction } from '../content-authorship/service.js';
 import { validateBody } from '../../middleware/validate.js';
 import { fail, ok } from '../../utils/response.js';
 import { getSearchQuery, paginated, parseIds, parsePagination } from '../../utils/pagination.js';
-import { projectStatusFromApi, serializeDiscussionComments, serializeProject } from '../../utils/serializers.js';
+import { publicAuthor, projectStatusFromApi, serializeDiscussionComments, serializeProject } from '../../utils/serializers.js';
 import { writeAudit } from '../../utils/audit.js';
 import { normalizeProjectMeta } from '../../utils/lore-contract.js';
 import { cleanupUnreferencedStoragePaths, collectProjectStoragePathSet, diffStoragePaths } from '../../utils/storage-cleanup.js';
@@ -88,7 +90,7 @@ const buildProjectData = (
 const loadProjectDiscussionComments = async (projectId: string) =>
   prisma.comment.findMany({
     where: { entityType: EntityType.project, entityId: projectId },
-    include: { author: true, replies: { include: { author: true }, orderBy: { createdAt: 'asc' } } },
+    include: { author: publicAuthor, replies: { include: { author: publicAuthor }, orderBy: { createdAt: 'asc' } } },
     orderBy: { createdAt: 'asc' }
   });
 
@@ -146,6 +148,7 @@ projectsRouter.post('/', auth, allow(canWriteProjects), validateBody(projectSche
     const project = await tx.project.create({
       data: {
         ...(data as Prisma.ProjectCreateInput),
+        creatorId: req.user!.id,
         status: projectStatusFromApi(req.body.status),
         patches: {
           create: (patches ?? []).map((patch) => ({
@@ -157,6 +160,7 @@ projectsRouter.post('/', auth, allow(canWriteProjects), validateBody(projectSche
       },
       include: { patches: true }
     });
+    if (isDelegatedBotContent(req)) await markAiPlaceholder(tx, { entityType: 'project', entityId: project.id });
     await appendSyncChange(tx, { entity: 'project', id: project.id, action: 'upsert', record: serializeProject(project), actorId: req.user!.id });
     await writeAudit(tx, { actor: req.user!.username, action: 'project.create', entity: 'Project', entityId: project.id });
     return project;
@@ -188,6 +192,7 @@ projectsRouter.put('/:id', auth, allow(canWriteProjects), validateBody(projectUp
       data,
       include: { patches: true }
     });
+    if (isDelegatedBotContent(req)) await markAiPlaceholder(tx, { entityType: 'project', entityId: project.id });
     await appendSyncChange(tx, { entity: 'project', id: project.id, action: 'upsert', record: serializeProject(project), actorId: req.user!.id });
     await writeAudit(tx, { actor: req.user!.username, action: 'project.update', entity: 'Project', entityId: project.id });
     return project;
@@ -216,6 +221,7 @@ projectsRouter.delete('/:id', auth, allow((u) => u.level === 7), async (req, res
     await tx.comment.deleteMany({ where: { entityType: EntityType.project, entityId: req.params.id } });
     await tx.contentLayout.deleteMany({ where: { entityId: req.params.id, kind: 'project' } });
     await tx.project.delete({ where: { id: req.params.id } });
+    await tx.contentAuthorship.deleteMany({ where: { entityType: 'project', entityId: req.params.id } });
     await appendSyncChange(tx, { entity: 'project', id: req.params.id, action: 'delete', record: null, actorId: req.user!.id });
     await writeAudit(tx, { actor: req.user!.username, action: 'project.delete', entity: 'Project', entityId: req.params.id });
   });
@@ -223,38 +229,38 @@ projectsRouter.delete('/:id', auth, allow((u) => u.level === 7), async (req, res
   return ok(res, { deleted: true });
 });
 
-projectsRouter.post('/:id/comments', auth, async (req, res) => {
+projectsRouter.post('/:id/comments', auth, interactionRoute(async (req, res) => {
   const project = await prisma.project.findUnique({ where: { id: req.params.id } });
   if (!project) return fail(res, 404, 'Project not found', 'NOT_FOUND');
   if (!String(req.body.text ?? '').trim()) return fail(res, 422, 'Comment text is required', 'VALIDATION_ERROR');
 
-  await prisma.comment.create({
+  await verifiedInteraction({ entityType: 'project', entityId: req.params.id }, db => db.comment.create({
     data: {
       entityType: EntityType.project,
       entityId: req.params.id,
       authorId: req.user!.id,
       text: String(req.body.text).trim()
     }
-  });
+  }));
 
   return respondWithProjectDetail(res, req.params.id);
-});
+}));
 
-projectsRouter.post('/:id/comments/:commentId/replies', auth, async (req, res) => {
+projectsRouter.post('/:id/comments/:commentId/replies', auth, interactionRoute(async (req, res) => {
   if (!String(req.body.text ?? '').trim()) return fail(res, 422, 'Reply text is required', 'VALIDATION_ERROR');
   const comment = await prisma.comment.findFirst({
     where: { id: req.params.commentId, entityType: EntityType.project, entityId: req.params.id }
   });
   if (!comment) return fail(res, 404, 'Comment not found', 'NOT_FOUND');
 
-  await prisma.reply.create({
+  await verifiedInteraction({ entityType: 'project', entityId: req.params.id }, db => db.reply.create({
     data: { commentId: req.params.commentId, authorId: req.user!.id, text: String(req.body.text).trim() }
-  });
+  }));
 
   return respondWithProjectDetail(res, req.params.id);
-});
+}));
 
-projectsRouter.put('/:id/comments/:commentId', auth, async (req, res) => {
+projectsRouter.put('/:id/comments/:commentId', auth, interactionRoute(async (req, res) => {
   const comment = await prisma.comment.findFirst({
     where: { id: req.params.commentId, entityType: EntityType.project, entityId: req.params.id }
   });
@@ -264,9 +270,10 @@ projectsRouter.put('/:id/comments/:commentId', auth, async (req, res) => {
   }
   if (!String(req.body.text ?? '').trim()) return fail(res, 422, 'Comment text is required', 'VALIDATION_ERROR');
 
-  await prisma.comment.update({ where: { id: comment.id }, data: { text: String(req.body.text).trim() } });
+  await verifiedInteraction({ entityType: 'project', entityId: req.params.id }, db =>
+    db.comment.update({ where: { id: comment.id }, data: { text: String(req.body.text).trim() } }));
   return respondWithProjectDetail(res, req.params.id);
-});
+}));
 
 projectsRouter.delete('/:id/comments/:commentId', auth, async (req, res) => {
   const comment = await prisma.comment.findFirst({
@@ -281,7 +288,7 @@ projectsRouter.delete('/:id/comments/:commentId', auth, async (req, res) => {
   return respondWithProjectDetail(res, req.params.id);
 });
 
-projectsRouter.put('/:id/comments/:commentId/replies/:replyId', auth, async (req, res) => {
+projectsRouter.put('/:id/comments/:commentId/replies/:replyId', auth, interactionRoute(async (req, res) => {
   const reply = await prisma.reply.findUnique({ where: { id: req.params.replyId }, include: { comment: true } });
   if (
     !reply ||
@@ -296,9 +303,10 @@ projectsRouter.put('/:id/comments/:commentId/replies/:replyId', auth, async (req
   }
   if (!String(req.body.text ?? '').trim()) return fail(res, 422, 'Reply text is required', 'VALIDATION_ERROR');
 
-  await prisma.reply.update({ where: { id: reply.id }, data: { text: String(req.body.text).trim() } });
+  await verifiedInteraction({ entityType: 'project', entityId: req.params.id }, db =>
+    db.reply.update({ where: { id: reply.id }, data: { text: String(req.body.text).trim() } }));
   return respondWithProjectDetail(res, req.params.id);
-});
+}));
 
 projectsRouter.delete('/:id/comments/:commentId/replies/:replyId', auth, async (req, res) => {
   const reply = await prisma.reply.findUnique({ where: { id: req.params.replyId }, include: { comment: true } });

@@ -87,6 +87,7 @@ export type ExportSnapshot = {
 
 export type MigrationDataset = {
   users: Awaited<ReturnType<typeof prisma.user.findMany>>;
+  memberBots: Awaited<ReturnType<typeof prisma.memberBot.findMany>>;
   passwordResetRequests: any[];
   commandCenterSettings: Awaited<ReturnType<typeof prisma.commandCenterSettings.findMany>>;
   botManagerProviderAccounts: Awaited<ReturnType<typeof prisma.botManagerProviderAccount.findMany>>;
@@ -103,6 +104,7 @@ export type MigrationDataset = {
   refreshTokens: Awaited<ReturnType<typeof prisma.refreshToken.findMany>>;
   projects: Awaited<ReturnType<typeof prisma.project.findMany>>;
   contentLayouts: Awaited<ReturnType<typeof prisma.contentLayout.findMany>>;
+  contentAuthorship: Awaited<ReturnType<typeof prisma.contentAuthorship.findMany>>;
   projectWorkspaces: Awaited<ReturnType<typeof prisma.projectWorkspace.findMany>>;
   projectWorkspaceRevisions: Awaited<ReturnType<typeof prisma.projectWorkspaceRevision.findMany>>;
   projectWorkspaceComments: Awaited<ReturnType<typeof prisma.projectWorkspaceComment.findMany>>;
@@ -169,11 +171,13 @@ type MigrationTableKey = keyof MigrationDataset;
 // These tables were added after older backups were produced. A missing table
 // means that the older backup had no data for that feature.
 const LEGACY_EMPTY_TABLE_KEYS = new Set<MigrationTableKey>([
+  'memberBots',
   'botManagerProviderAccounts',
   'scheduledTasks',
   'scheduledTaskRuns',
   'runtimeControlStates',
   'contentLayouts',
+  'contentAuthorship',
   'projectWorkspaces',
   'projectWorkspaceRevisions',
   'projectWorkspaceComments'
@@ -185,11 +189,12 @@ type MigrationTableContract = {
   findMany: () => Promise<any[]>;
   count: () => Promise<number>;
   deleteMany: (tx: Prisma.TransactionClient) => Promise<unknown>;
-  createMany: (tx: Prisma.TransactionClient, rows: any[]) => Promise<unknown>;
+  createMany: (tx: Prisma.TransactionClient, rows: any[]) => Promise<{ count: number }>;
 };
 
 export const MIGRATION_TABLES: MigrationTableContract[] = [
   { key: 'users', sqlTable: 'User', findMany: () => prisma.user.findMany(), count: () => prisma.user.count(), deleteMany: (tx) => tx.user.deleteMany(), createMany: (tx, rows) => tx.user.createMany({ data: rows }) },
+  { key: 'memberBots', sqlTable: 'MemberBot', findMany: () => prisma.memberBot.findMany(), count: () => prisma.memberBot.count(), deleteMany: (tx) => tx.memberBot.deleteMany(), createMany: (tx, rows) => tx.memberBot.createMany({ data: rows }) },
   { key: 'securitySessions', sqlTable: 'SecuritySession', findMany: () => prisma.securitySession.findMany(), count: () => prisma.securitySession.count(), deleteMany: (tx) => tx.securitySession.deleteMany(), createMany: (tx, rows) => tx.securitySession.createMany({ data: rows }) },
   { key: 'siteVisitEvents', sqlTable: 'SiteVisitEvent', findMany: () => prisma.siteVisitEvent.findMany(), count: () => prisma.siteVisitEvent.count(), deleteMany: (tx) => tx.siteVisitEvent.deleteMany(), createMany: (tx, rows) => tx.siteVisitEvent.createMany({ data: rows }) },
   { key: 'passwordResetRequests', sqlTable: 'PasswordResetRequest', findMany: () => passwordResetRequestModel.findMany(), count: () => passwordResetRequestModel.count(), deleteMany: (tx) => (tx as any).passwordResetRequest.deleteMany(), createMany: (tx, rows) => (tx as any).passwordResetRequest.createMany({ data: rows }) },
@@ -206,6 +211,7 @@ export const MIGRATION_TABLES: MigrationTableContract[] = [
   { key: 'refreshTokens', sqlTable: 'RefreshToken', findMany: () => prisma.refreshToken.findMany(), count: () => prisma.refreshToken.count(), deleteMany: (tx) => tx.refreshToken.deleteMany(), createMany: (tx, rows) => tx.refreshToken.createMany({ data: rows }) },
   { key: 'projects', sqlTable: 'Project', findMany: () => prisma.project.findMany(), count: () => prisma.project.count(), deleteMany: (tx) => tx.project.deleteMany(), createMany: (tx, rows) => tx.project.createMany({ data: rows }) },
   { key: 'contentLayouts', sqlTable: 'ContentLayout', findMany: () => prisma.contentLayout.findMany(), count: () => prisma.contentLayout.count(), deleteMany: (tx) => tx.contentLayout.deleteMany(), createMany: (tx, rows) => tx.contentLayout.createMany({ data: rows }) },
+  { key: 'contentAuthorship', sqlTable: 'ContentAuthorship', findMany: () => prisma.contentAuthorship.findMany(), count: () => prisma.contentAuthorship.count(), deleteMany: (tx) => tx.contentAuthorship.deleteMany(), createMany: (tx, rows) => tx.contentAuthorship.createMany({ data: rows }) },
   { key: 'projectWorkspaces', sqlTable: 'ProjectWorkspace', findMany: () => prisma.projectWorkspace.findMany(), count: () => prisma.projectWorkspace.count(), deleteMany: (tx) => tx.projectWorkspace.deleteMany(), createMany: (tx, rows) => tx.projectWorkspace.createMany({ data: rows }) },
   { key: 'projectWorkspaceRevisions', sqlTable: 'ProjectWorkspaceRevision', findMany: () => prisma.projectWorkspaceRevision.findMany(), count: () => prisma.projectWorkspaceRevision.count(), deleteMany: (tx) => tx.projectWorkspaceRevision.deleteMany(), createMany: (tx, rows) => tx.projectWorkspaceRevision.createMany({ data: rows }) },
   { key: 'projectWorkspaceComments', sqlTable: 'ProjectWorkspaceComment', findMany: () => prisma.projectWorkspaceComment.findMany(), count: () => prisma.projectWorkspaceComment.count(), deleteMany: (tx) => tx.projectWorkspaceComment.deleteMany(), createMany: (tx, rows) => tx.projectWorkspaceComment.createMany({ data: rows }) },
@@ -396,7 +402,7 @@ export function assertMigrationDatasetShape(raw: unknown): asserts raw is Migrat
   const dataset = raw as Record<string, unknown>;
   const invalidKeys = MIGRATION_TABLES
     .map((table) => table.key)
-    .filter((key) => !Array.isArray(dataset[key]) && !LEGACY_EMPTY_TABLE_KEYS.has(key));
+    .filter((key) => !Array.isArray(dataset[key]) && (Object.hasOwn(dataset, key) || !LEGACY_EMPTY_TABLE_KEYS.has(key)));
   if (invalidKeys.length) {
     throw new Error(`Migration dataset is missing required table arrays: ${invalidKeys.join(', ')}`);
   }
@@ -406,6 +412,50 @@ export const normalizeMigrationDataset = (dataset: Partial<MigrationDataset>): M
   Object.fromEntries(
     MIGRATION_TABLES.map((table) => [table.key, Array.isArray(dataset[table.key]) ? dataset[table.key] : []])
   ) as MigrationDataset;
+
+const restoreChatSequences = ({ chatConversations, chatMessages }: MigrationDataset) => {
+  const messagesByRoom = new Map<string, MigrationDataset['chatMessages']>();
+  for (const message of chatMessages) {
+    const room = messagesByRoom.get(message.conversationId);
+    if (room) room.push(message);
+    else messagesByRoom.set(message.conversationId, [message]);
+  }
+
+  const sequence = (message: MigrationDataset['chatMessages'][number]) =>
+    Number.isInteger(message.serverSequence) && message.serverSequence > 0 ? message.serverSequence : 0;
+  const restoredSequences = new Map<string, number>();
+  const counters = new Map<string, number>();
+  for (const [id, messages] of messagesByRoom) {
+    const used = new Set<number>();
+    let highest = 0;
+    for (const message of messages) {
+      const current = sequence(message);
+      used.add(current);
+      highest = Math.max(highest, current);
+    }
+    if (used.has(0) || used.size !== messages.length) {
+      // Messages from before serverSequence precede already-numbered ones.
+      messages.sort((left, right) => sequence(left) - sequence(right)
+        || new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()
+        || left.id.localeCompare(right.id));
+      for (const [offset, message] of messages.entries()) restoredSequences.set(message.id, offset + 1);
+      highest = messages.length;
+    }
+    counters.set(id, highest);
+  }
+
+  return {
+    chatMessages: chatMessages.map(message => {
+      const next = restoredSequences.get(message.id);
+      return next === undefined ? message : { ...message, serverSequence: next };
+    }),
+    chatConversations: chatConversations.map(room => {
+      const highest = counters.get(room.id) ?? 0;
+      return Number.isInteger(room.lastServerSequence) && room.lastServerSequence >= highest
+        ? room : { ...room, lastServerSequence: highest };
+    })
+  };
+};
 
 export const prepareMigrationDatasetForRestore = (rawDataset: unknown): MigrationDataset => {
   assertMigrationDatasetShape(rawDataset);
@@ -450,6 +500,8 @@ export const prepareMigrationDatasetForRestore = (rawDataset: unknown): Migratio
   }
   return {
     ...dataset,
+    ...restoreChatSequences(dataset),
+    memberBots: dataset.memberBots.map((bot) => ({ ...bot, active: false })),
     extractionJobs: [],
     botManagerBackupJobs: [],
     scheduledTasks: dataset.scheduledTasks.map((task) => ({
@@ -519,15 +571,17 @@ export const countCurrentMigrationState = async () => {
 
 export const importMigrationDataset = async (rawDataset: Partial<MigrationDataset>) => {
   const dataset = prepareMigrationDatasetForRestore(rawDataset);
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     for (const table of [...MIGRATION_TABLES].reverse()) {
       await table.deleteMany(tx);
     }
 
+    const inserted = {} as Record<MigrationTableKey, number>;
     for (const table of MIGRATION_TABLES) {
       const rows = dataset[table.key] as any[];
-      if (rows.length) await table.createMany(tx, rows);
+      inserted[table.key] = rows.length ? (await table.createMany(tx, rows)).count : 0;
     }
+    return inserted;
   });
 };
 

@@ -14,6 +14,11 @@ import { recordSiteVisit } from '../modules/activity/site-visits.js';
 const ROLE_ADMIN = 'admin' as Role;
 const ROLE_SECURITY = 'security' as Role;
 
+// Set only by the bot-content gateways after checking the current owner and delegation.
+const delegatedUsers = new WeakMap<Request, AuthUser>();
+export const setDelegatedContentUser = (req: Request, user: AuthUser) => delegatedUsers.set(req, user);
+export const isDelegatedBotContent = (req: Request) => delegatedUsers.has(req);
+
 const readCookie = (req: Request, name: string) => {
   const cookie = req.headers.cookie;
   if (!cookie) return undefined;
@@ -32,12 +37,17 @@ const accountStatusFailure = (res: Response, status: AccountStatus) => {
 };
 
 export const auth = async (req: Request, res: Response, next: NextFunction) => {
+  const delegatedUser = delegatedUsers.get(req);
+  if (delegatedUser) {
+    req.user = delegatedUser;
+    return next();
+  }
   const header = req.headers.authorization;
   const accessToken = header?.startsWith('Bearer ') ? header.slice(7) : readCookie(req, 'morneven_access_token');
   if (!accessToken) return fail(res, 401, 'Missing token', 'UNAUTHORIZED');
 
   try {
-    const payload = jwt.verify(accessToken, env.jwtAccessSecret) as {
+    const payload = jwt.verify(accessToken, env.jwtAccessSecret, { algorithms: ['HS256'] }) as {
       sub: string;
       username?: string;
       role?: Role;
@@ -61,7 +71,7 @@ export const auth = async (req: Request, res: Response, next: NextFunction) => {
 
     let user = await prisma.user.findUnique({ where: { id: payload.sub } });
 
-    if (!user) return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
+    if (!user || user.isBot) return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
     user = await restoreExpiredAccountStatus(prisma, user);
     if (user.accountStatus !== AccountStatus.active) {
       await recordSecurityEvent(req, {

@@ -108,6 +108,7 @@ type SerializableUser = {
   id: string;
   username: string;
   email: string;
+  isBot?: boolean;
   role: Role;
   accountStatus: AccountStatus;
   level: number;
@@ -126,6 +127,7 @@ export const serializeUser = (user: SerializableUser) => {
     id: user.id,
     username: user.username,
     email: user.email,
+    isBot: user.isBot ?? false,
     role: normalizeUserRole(user.role, user.level),
     status: user.accountStatus,
     level: user.level,
@@ -139,7 +141,9 @@ export const serializeUser = (user: SerializableUser) => {
   };
 };
 
-type GalleryWithTags = Prisma.GalleryItemGetPayload<{ include: { tags: true; uploader: true } }>;
+export const publicAuthor = { select: { username: true, accountStatus: true } } as const;
+
+type GalleryWithTags = Prisma.GalleryItemGetPayload<{ include: { tags: true; uploader: typeof publicAuthor } }>;
 type NewsWithAttachments = Prisma.NewsGetPayload<{ include: { attachments: true } }>;
 
 export const serializeNewsItem = (item: NewsWithAttachments) => ({
@@ -184,7 +188,7 @@ export const serializeGalleryItem = (
 
 type EntityDocRecord = Prisma.EntityDocGetPayload<object>;
 type LoreRecord = Prisma.LoreItemGetPayload<object>;
-type DiscussionRecord = Prisma.CommentGetPayload<{ include: { author: true; replies: { include: { author: true } } } }>;
+type DiscussionRecord = Prisma.CommentGetPayload<{ include: { author: typeof publicAuthor; replies: { include: { author: typeof publicAuthor } } } }>;
 
 export const serializeDoc = (doc: EntityDocRecord) => {
   const type = doc.type === MediaType.video ? 'video' : doc.type === MediaType.file ? 'file' : 'image';

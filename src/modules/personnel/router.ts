@@ -216,6 +216,7 @@ personnelRouter.get('/lookup', auth, async (req, res) => {
       id: true,
       username: true,
       email: true,
+      isBot: true,
       role: true,
       accountStatus: true,
       level: true,

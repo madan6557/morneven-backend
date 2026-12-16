@@ -4,7 +4,7 @@ import { prisma } from '../../config/prisma.js';
 import { canWriteGallery, canWriteLore, canWriteProjects } from '../../middleware/auth.js';
 import type { AuthUser } from '../../types/auth.js';
 import { normalizeLoreMetadata, normalizeProjectMeta } from '../../utils/lore-contract.js';
-import { categoryToEntityType, entityTypeToCategory, projectStatusFromApi, serializeGalleryItem, serializeLoreItem, serializeProject } from '../../utils/serializers.js';
+import { publicAuthor, categoryToEntityType, entityTypeToCategory, projectStatusFromApi, serializeGalleryItem, serializeLoreItem, serializeProject } from '../../utils/serializers.js';
 
 export type SyncMutation = {
   opId: string;
@@ -51,7 +51,7 @@ const readRecord = async (entity: SyncMutation['entity'], id: string, db: any): 
     return item ? syncRecord(serializeProject(item)) : null;
   }
   if (entity === 'gallery') {
-    const item = await db.galleryItem.findUnique({ where: { id }, include: { tags: true, uploader: true } });
+    const item = await db.galleryItem.findUnique({ where: { id }, include: { tags: true, uploader: publicAuthor } });
     return item ? syncRecord(serializeGalleryItem(item)) : null;
   }
   const item = await db.loreItem.findUnique({ where: { id } });
@@ -97,7 +97,7 @@ const asDocs = (value: unknown) => Array.isArray(value) ? value.map((doc) => {
   };
 }) : [];
 
-const applyProject = async (tx: any, id: string, value: unknown) => {
+const applyProject = async (tx: any, id: string, value: unknown, creatorId: string) => {
   const record = objectValue(value);
   const patches = Array.isArray(record.patches) ? record.patches : [];
   const data: any = {
@@ -113,7 +113,7 @@ const applyProject = async (tx: any, id: string, value: unknown) => {
   };
   const exists = await tx.project.findUnique({ where: { id }, select: { id: true } });
   if (exists) await tx.project.update({ where: { id }, data });
-  else await tx.project.create({ data: { id, ...data } });
+  else await tx.project.create({ data: { id, ...data, creatorId } });
   await tx.projectPatch.deleteMany({ where: { projectId: id } });
   if (patches.length) {
     await tx.projectPatch.createMany({
@@ -125,7 +125,7 @@ const applyProject = async (tx: any, id: string, value: unknown) => {
   }
 };
 
-const applyLore = async (tx: any, id: string, value: unknown) => {
+const applyLore = async (tx: any, id: string, value: unknown, creatorId: string) => {
   const record = objectValue(value);
   const category = stringValue(record.loreCategory || record._category || record.category, 'other');
   const entityType = categoryToEntityType(category) ?? EntityType.other;
@@ -146,7 +146,7 @@ const applyLore = async (tx: any, id: string, value: unknown) => {
   const exists = await tx.loreItem.findUnique({ where: { id }, select: { id: true, category: true } });
   if (exists && exists.category !== entityType) throw new Error('Lore category cannot change during sync.');
   if (exists) await tx.loreItem.update({ where: { id }, data });
-  else await tx.loreItem.create({ data: { id, ...data } });
+  else await tx.loreItem.create({ data: { id, ...data, creatorId } });
   await tx.contentMetric.upsert({
     where: { entityType_entityId: { entityType, entityId: id } },
     create: { id: `metric-${entityType}-${id}`, entityType, entityId: id },
@@ -183,6 +183,10 @@ const applyGallery = async (tx: any, user: AuthUser, id: string, value: unknown)
 
 const deleteEntity = async (tx: any, entity: SyncMutation['entity'], id: string) => {
   const type = dbEntity(entity) as EntityType;
+  const authorshipType = entity === 'lore'
+    ? (await tx.loreItem.findUnique({ where: { id }, select: { category: true } }))?.category
+    : entity;
+  if (authorshipType) await tx.contentAuthorship.deleteMany({ where: { entityType: authorshipType, entityId: id } });
   await tx.entityDoc.deleteMany({ where: { entityType: type, entityId: id } }).catch(() => undefined);
   await tx.comment.deleteMany({ where: { entityType: type, entityId: id } }).catch(() => undefined);
   await tx.contentReaction.deleteMany({ where: { entityType: type, entityId: id } }).catch(() => undefined);
@@ -219,7 +223,7 @@ export async function bootstrapSnapshot() {
       tx.syncChange.aggregate({ _max: { sequence: true } }),
       tx.project.findMany({ include: { patches: true }, orderBy: { createdAt: 'asc' } }),
       tx.loreItem.findMany({ orderBy: { createdAt: 'asc' } }),
-      tx.galleryItem.findMany({ include: { tags: true, uploader: true }, orderBy: { uploadDate: 'asc' } })
+      tx.galleryItem.findMany({ include: { tags: true, uploader: publicAuthor }, orderBy: { uploadDate: 'asc' } })
     ]);
     const docs = await tx.entityDoc.findMany();
     const docsByKey = new Map<string, typeof docs>();
@@ -272,8 +276,8 @@ export async function pushChanges(user: AuthUser, clientId: string, mutations: S
           return { kind: 'conflict' as const, sequence: latest.sequence.toString(), record: latest.record === null ? null : latest.record };
         }
         if (mutation.action === 'delete') await deleteEntity(tx, mutation.entity, mutation.id);
-        else if (mutation.entity === 'project') await applyProject(tx, mutation.id, mutation.record);
-        else if (mutation.entity === 'lore') await applyLore(tx, mutation.id, mutation.record);
+        else if (mutation.entity === 'project') await applyProject(tx, mutation.id, mutation.record, user.id);
+        else if (mutation.entity === 'lore') await applyLore(tx, mutation.id, mutation.record, user.id);
         else await applyGallery(tx, user, mutation.id, mutation.record);
         const record = mutation.action === 'delete' ? null : await readRecord(mutation.entity, mutation.id, tx);
         const change = await appendSyncChange(tx, { operationId: mutation.opId, clientId, entity: mutation.entity, id: mutation.id, action: mutation.action, record, actorId: user.id });

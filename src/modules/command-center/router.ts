@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { auth } from '../../middleware/auth.js';
 import { prisma } from '../../config/prisma.js';
 import { ok } from '../../utils/response.js';
-import { serializeGalleryItem, serializeLoreItem, serializeNewsItem, serializeProject } from '../../utils/serializers.js';
+import { publicAuthor, serializeGalleryItem, serializeLoreItem, serializeNewsItem, serializeProject } from '../../utils/serializers.js';
 import { defaultCommandCenterSettings, ensureActiveCommandCenterPreset } from '../settings/preset-service.js';
 
 export const commandCenterRouter = Router();
@@ -32,88 +32,68 @@ commandCenterRouter.get('/', auth, async (req, res) => {
   const rawSettings = await ensureActiveCommandCenterPreset('system');
   const settings = mergeSettings(rawSettings as Record<string, unknown> | null);
 
-  const docs = await prisma.entityDoc.findMany();
-  const docsByEntity = new Map<string, typeof docs>();
-  for (const doc of docs) {
-    const key = `${doc.entityType}:${doc.entityId}`;
-    docsByEntity.set(key, [...(docsByEntity.get(key) ?? []), doc]);
-  }
-
-  const [totalProjects, activeProjects, totalLore, totalGallery] = await Promise.all([
-    prisma.project.count(),
-    prisma.project.count({ where: { status: ProjectStatus.OnProgress } }),
-    prisma.loreItem.count(),
-    prisma.galleryItem.count()
-  ]);
-
-  const projects = !settings.showProjects
-    ? []
-    : settings.manualSelections.projects.length
-      ? inManualOrder(
-          (await prisma.project.findMany({
-            where: { id: { in: settings.manualSelections.projects }, archived: false },
-            include: { patches: true }
-          })).map(serializeProject),
-          settings.manualSelections.projects
-        )
-      : (await prisma.project.findMany({
-          where: { archived: false },
-          include: { patches: true },
-          orderBy: { updatedAt: 'desc' },
-          take: settings.itemLimits.projects
-        })).map(serializeProject);
-
-  const news = !settings.showNews
-    ? []
-    : settings.manualSelections.news.length
-      ? inManualOrder(
-          (await prisma.news.findMany({
-            where: { id: { in: settings.manualSelections.news } },
-            include: { attachments: true }
-          })).map(serializeNewsItem),
-          settings.manualSelections.news
-        )
-      : (await prisma.news.findMany({
-          include: { attachments: true },
-          orderBy: { publishDate: 'desc' },
-          take: settings.itemLimits.news
-        })).map(serializeNewsItem);
-
-  const loadLoreSection = async (enabled: boolean, manualIds: string[], fallbackTake: number, category: EntityType) => {
+  const { manualSelections: manual, itemLimits: limits } = settings;
+  const loadProjects = async () => {
+    if (!settings.showProjects) return [];
+    const selected = manual.projects.length > 0;
+    const rows = await prisma.project.findMany({
+      where: { archived: false, id: selected ? { in: manual.projects } : undefined },
+      include: { patches: true }, orderBy: selected ? undefined : { updatedAt: 'desc' },
+      take: selected ? undefined : limits.projects
+    });
+    return (selected ? inManualOrder(rows, manual.projects) : rows).map(serializeProject);
+  };
+  const loadNews = async () => {
+    if (!settings.showNews) return [];
+    const selected = manual.news.length > 0;
+    const rows = await prisma.news.findMany({
+      where: selected ? { id: { in: manual.news } } : undefined,
+      include: { attachments: true }, orderBy: selected ? undefined : { publishDate: 'desc' },
+      take: selected ? undefined : limits.news
+    });
+    return (selected ? inManualOrder(rows, manual.news) : rows).map(serializeNewsItem);
+  };
+  const loadGallery = async () => {
+    if (!settings.showGallery) return [];
+    const selected = manual.gallery.length > 0;
+    const rows = await prisma.galleryItem.findMany({
+      where: selected ? { id: { in: manual.gallery } } : undefined,
+      include: { tags: true, uploader: publicAuthor }, orderBy: selected ? undefined : { uploadDate: 'desc' },
+      take: selected ? undefined : limits.gallery
+    });
+    return (selected ? inManualOrder(rows, manual.gallery) : rows).map(item => serializeGalleryItem(item));
+  };
+  const loadLoreSection = async (enabled: boolean, ids: string[], take: number, category: EntityType) => {
     if (!enabled) return [];
-    const rows = manualIds.length
-      ? await prisma.loreItem.findMany({ where: { id: { in: manualIds }, category } })
-      : await prisma.loreItem.findMany({ where: { category }, orderBy: { name: 'asc' }, take: fallbackTake });
-    const serialized = rows.map((item) => serializeLoreItem(item, docsByEntity.get(`${item.category}:${item.id}`) ?? []));
-    return manualIds.length ? inManualOrder(serialized, manualIds) : serialized;
+    const rows = await prisma.loreItem.findMany({
+      where: { category, id: ids.length ? { in: ids } : undefined },
+      orderBy: ids.length ? undefined : { name: 'asc' }, take: ids.length ? undefined : take
+    });
+    return ids.length ? inManualOrder(rows, ids) : rows;
   };
 
-  const [characters, places, technology, gallery] = await Promise.all([
-    loadLoreSection(settings.showCharacters, settings.manualSelections.characters, settings.itemLimits.characters, EntityType.character),
-    loadLoreSection(settings.showPlaces, settings.manualSelections.places, settings.itemLimits.places, EntityType.place),
-    loadLoreSection(settings.showTechnology, settings.manualSelections.technology, settings.itemLimits.technology, EntityType.technology),
-    !settings.showGallery
-      ? Promise.resolve([])
-      : settings.manualSelections.gallery.length
-        ? Promise.resolve(
-            inManualOrder(
-              (await prisma.galleryItem.findMany({
-                where: { id: { in: settings.manualSelections.gallery } },
-                include: { tags: true, uploader: true }
-              })).map((item) => serializeGalleryItem(item)),
-              settings.manualSelections.gallery
-            )
-          )
-        : prisma.galleryItem.findMany({
-            include: { tags: true, uploader: true },
-            orderBy: { uploadDate: 'desc' },
-            take: settings.itemLimits.gallery
-          }).then((items) => items.map((item) => serializeGalleryItem(item)))
+  const [totalProjects, activeProjects, totalLore, totalGallery, projects, news, gallery, characters, places, technology] = await Promise.all([
+    prisma.project.count(), prisma.project.count({ where: { status: ProjectStatus.OnProgress } }),
+    prisma.loreItem.count(), prisma.galleryItem.count(), loadProjects(), loadNews(), loadGallery(),
+    loadLoreSection(settings.showCharacters, manual.characters, limits.characters, EntityType.character),
+    loadLoreSection(settings.showPlaces, manual.places, limits.places, EntityType.place),
+    loadLoreSection(settings.showTechnology, manual.technology, limits.technology, EntityType.technology)
   ]);
 
+  const selectedLore = [...characters, ...places, ...technology];
+  const docs = selectedLore.length ? await prisma.entityDoc.findMany({
+    where: { OR: selectedLore.map(item => ({ entityId: item.id, entityType: item.category })) }
+  }) : [];
+  const docsByEntity = new Map<string, typeof docs>();
+  for (const doc of docs) {
+    const group = docsByEntity.get(doc.entityId);
+    if (group) group.push(doc);
+    else docsByEntity.set(doc.entityId, [doc]);
+  }
+  const withDocs = (item: typeof selectedLore[number]) => serializeLoreItem(item, docsByEntity.get(item.id) ?? []);
   return ok(res, {
     settings,
     stats: { totalProjects, activeProjects, totalLore, totalGallery },
-    sections: { projects, news, characters, places, technology, gallery }
+    sections: { projects, news, characters: characters.map(withDocs), places: places.map(withDocs), technology: technology.map(withDocs), gallery }
   });
 });

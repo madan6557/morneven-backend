@@ -70,7 +70,7 @@ export const recordSecurityEvent = async (
     detail: `${input.action}${ctx?.signals?.length ? ` (${ctx.signals.map((s) => s.key).join(',')})` : ''}`
   };
 
-  if (input.action.startsWith('security.breached')) {
+  if (input.action.startsWith('security.breached.') && input.decision === 'breached' && input.severity === 'critical') {
     dispatchBreachAlert({
       sourceIp: ctx?.ip,
       targetPath: ctx?.path,
@@ -79,9 +79,8 @@ export const recordSecurityEvent = async (
     });
   } else if (input.action.startsWith('rate-limit.') || input.action === 'request.rate-limited') {
     recordSecurityAlertSignal('rate_limit', ctx?.path, false, { ...alertMeta, action: 'RATE_LIMITED' });
-  } else if (input.action.startsWith('request.risk')) {
-    const score = input.riskScore ?? ctx?.riskScore ?? 0;
-    recordSecurityAlertSignal('high_risk', ctx?.path, score >= 70, { ...alertMeta, action: score >= 70 ? 'BLOCKED' : 'AUDIT' });
+  } else if (input.action === 'request.risk.blocked' && input.decision === 'deny') {
+    recordSecurityAlertSignal('high_risk', ctx?.path, true, { ...alertMeta, action: 'BLOCKED' });
   } else if (input.action.startsWith('auth.')) {
     if (input.decision === 'deny') recordSecurityAlertSignal('auth_abuse', ctx?.path, false, { ...alertMeta, action: 'BLOCKED' });
   } else if (input.action.startsWith('file.upload.blocked')) {
@@ -130,44 +129,7 @@ export const attachSecurityResponseAudit = (req: Request) => {
 
   res.once('finish', () => {
     const status = res.statusCode;
-    const ctx = req.securityContext;
-
-    // Detect requests that carried high-risk attack signals or targeted admin routes without privilege yet succeeded (< 400)
-    if (status < 400 && ctx) {
-      if (ctx.riskScore >= 40) {
-        void recordSecurityEvent(req, {
-          action: 'security.breached.risk-bypass',
-          severity: 'critical',
-          riskScore: ctx.riskScore,
-          decision: 'breached',
-          metadata: {
-            status,
-            signals: ctx.signals.map((s) => s.key),
-          },
-        });
-        return;
-      }
-      const isAdminPath =
-        ctx.routeGroup === 'admin' ||
-        ctx.path.startsWith('/api/admin') ||
-        ctx.path.startsWith('/api/settings');
-      const role = String(req.user?.role ?? '').toLowerCase();
-      const isPrivileged = role === 'admin' || role === 'owner' || role === 'staff';
-      if (isAdminPath && !isPrivileged) {
-        void recordSecurityEvent(req, {
-          action: 'security.breached.privilege-bypass',
-          severity: 'critical',
-          riskScore: 95,
-          decision: 'breached',
-          metadata: {
-            status,
-            role: role || 'anonymous',
-          },
-        });
-        return;
-      }
-    }
-
+    // The route owns authorization. Its status code and heuristic score cannot establish a breach.
     if (![401, 403, 429].includes(status)) return;
 
     void recordSecurityEvent(req, {
