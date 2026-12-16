@@ -1,0 +1,93 @@
+name: Backend CI and deployment artifact
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/morneven?schema=public
+      JWT_ACCESS_SECRET: ci-access-secret-at-least-16
+      JWT_REFRESH_SECRET: ci-refresh-secret-at-least-16
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Build TypeScript
+        run: npm run build
+      - name: Run unit tests
+        run: npm test
+      - uses: docker/setup-buildx-action@v3
+      - name: Build runtime image
+        run: |
+          docker buildx build \
+            --load \
+            --platform linux/amd64 \
+            --file Dockerfile \
+            --label "com.morneven.app=backend" \
+            --label "com.morneven.git-commit=$GITHUB_SHA" \
+            --tag "morneven/backend:git-$GITHUB_SHA" \
+            --cache-from type=gha,scope=morneven-backend \
+            --cache-to type=gha,mode=max,scope=morneven-backend \
+            .
+      - name: Export runtime image
+        if: github.event_name == 'push'
+        run: |
+          docker save "morneven/backend:git-$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/morneven-backend-linux-amd64.tar.gz"
+          (cd "$RUNNER_TEMP" && sha256sum morneven-backend-linux-amd64.tar.gz > SHA256SUMS)
+      - name: Upload deployment artifact
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-deployment
+          path: |
+            ${{ runner.temp }}/morneven-backend-linux-amd64.tar.gz
+            ${{ runner.temp }}/SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend-deployment
+      - name: Publish artifacts for the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum --check SHA256SUMS
+          tag="deploy-$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" --clobber morneven-backend-linux-amd64.tar.gz SHA256SUMS
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --latest=false \
+              --title "Morneven Backend ${GITHUB_SHA:0:12}" \
+              --notes "Tested deployment artifact for commit $GITHUB_SHA." \
+              morneven-backend-linux-amd64.tar.gz SHA256SUMS
+          fi

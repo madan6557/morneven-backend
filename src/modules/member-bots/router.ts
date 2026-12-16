@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Prisma, Role, type User } from '@prisma/client';
+import { MemberBotRuntimeKind, Prisma, Role, type User } from '@prisma/client';
 import { Request, Response, Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma.js';
@@ -7,11 +7,14 @@ import { auth, hasPl7MaintenanceAccess } from '../../middleware/auth.js';
 import { emitToUsers } from '../../realtime/events.js';
 import { fail, ok } from '../../utils/response.js';
 import { mornevenRuntimePolicy } from './policy.js';
+import { botApiTokensRouter } from './api-tokens.js';
 import { auditRun, botJobLifetimeMs, botLeaseMs, botRoute, connected, eligibleRun, isHumanMember, issueSecret, publicBot, secretDigest } from './service.js';
 
 export const memberBotsRouter = Router();
 export const botRuntimeRouter = Router();
 export const botSecret = z.string().regex(/^[\w-]{43}$/);
+const pairingLifetimeMs = 600_000;
+const runtimeName: Record<MemberBotRuntimeKind, string> = { openclaw: 'OpenClaw', zeroclaw: 'ZeroClaw', nanobot: 'Nanobot' };
 const accountSelect = { select: { username: true } } as const;
 const filePath = z.string().max(160).regex(/^(?:[\w.-]+\/)*[\w.-]+$/)
   .refine(path => !path.split('/').some(part => part === '.' || part === '..'));
@@ -37,7 +40,7 @@ function ownedBotLimit(level: number): number | null {
 }
 
 const ownerView = (bot: BotDetails) => ({
-  ...publicBot(bot), loreCharacterId: bot.loreCharacterId, active: bot.active, allowMemberChat: bot.allowMemberChat,
+  ...publicBot(bot), runtime: bot.runtime, loreCharacterId: bot.loreCharacterId, active: bot.active, allowMemberChat: bot.allowMemberChat,
   allowContent: bot.allowContent, telegramOwnerUserId: bot.telegramOwnerUserId, config: bot.config,
   paired: Boolean(bot.connection?.tokenDigest), online: connected(bot.connection?.lastSeenAt), lastSeenAt: bot.connection?.lastSeenAt ?? null
 });
@@ -71,6 +74,7 @@ memberBotsRouter.get('/', botRoute(async (req, res) => ok(res, await listOwnedBo
 memberBotsRouter.get('/overview', botRoute(async (req, res) => ok(res, {
   bots: await listOwnedBots(req.user!.id), limit: ownedBotLimit(req.user!.level)
 })));
+memberBotsRouter.use('/:id/api-tokens', botApiTokensRouter);
 
 memberBotsRouter.get('/lore-characters', async (req, res) => ok(res, await prisma.loreItem.findMany({
   where: { category: 'character', creatorId: req.user!.id }, select: { id: true, name: true }, orderBy: { name: 'asc' }
@@ -79,27 +83,54 @@ memberBotsRouter.get('/lore-characters', async (req, res) => ok(res, await prism
 const findOwned = (req: Request) => prisma.memberBot.findFirst({ where: { id: req.params.id, ownerId: req.user!.id }, include: ownerDetails });
 const loreIsOwned = (id: string | null | undefined, ownerId: string) => !id || prisma.loreItem.count({ where: { id, category: 'character', creatorId: ownerId } }).then(Boolean);
 
+async function lockOwnerCapacity(tx: Prisma.TransactionClient, ownerId: string) {
+  // Hold the owner lock across quota enforcement and registration, including concurrent code use.
+  const [owner] = await tx.$queryRaw<Pick<User, 'level' | 'role' | 'accountStatus' | 'isBot'>[]>`
+    SELECT "level", "role", "accountStatus", "isBot" FROM "User" WHERE "id" = ${ownerId} FOR UPDATE
+  `;
+  if (!owner || !isHumanMember(owner)) return { status: 'forbidden' } as const;
+  const limit = ownedBotLimit(owner.level);
+  if (limit === 0) return { status: 'forbidden' } as const;
+  if (limit !== null && await tx.memberBot.count({ where: { ownerId } }) >= limit) {
+    return { status: 'quota', limit } as const;
+  }
+  return { status: 'available' } as const;
+}
+
+const quotaReached = (res: Response, limit: number) =>
+  fail(res, 409, `Kuota ${limit} bot sudah penuh.`, 'BOT_QUOTA_REACHED', { limit });
+
+memberBotsRouter.post('/runtime-pairing', botRoute(async (req, res) => {
+  const parsed = z.object({ runtime: z.nativeEnum(MemberBotRuntimeKind) }).strict().safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'Choose a runtime', 'VALIDATION_ERROR');
+  const ownerId = req.user!.id;
+  const code = issueSecret();
+  const expiresAt = new Date(Date.now() + pairingLifetimeMs);
+  const result = await prisma.$transaction(async tx => {
+    const access = await lockOwnerCapacity(tx, ownerId);
+    if (access.status !== 'available') return access;
+    const challenge = { runtime: parsed.data.runtime, digest: secretDigest(code), expiresAt };
+    await tx.memberBotRuntimePairing.upsert({ where: { ownerId }, create: { ownerId, ...challenge }, update: challenge });
+    return access;
+  });
+  if (result.status === 'forbidden') return fail(res, 403, 'Bot Manager requires PL3 or higher', 'FORBIDDEN');
+  if (result.status === 'quota') return quotaReached(res, result.limit);
+  return ok(res, { code, expiresAt });
+}));
+
 memberBotsRouter.post('/', botRoute(async (req, res) => {
   const parsed = botInput.safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'Invalid bot settings', 'VALIDATION_ERROR', parsed.error.flatten());
   const ownerId = req.user!.id;
   if (!await loreIsOwned(parsed.data.loreCharacterId, ownerId)) return fail(res, 404, 'Owned character not found', 'NOT_FOUND');
   const created = await prisma.$transaction(async tx => {
-    // Lock the owner through the count and insert so concurrent creates share a quota.
-    const [owner] = await tx.$queryRaw<Pick<User, 'level' | 'role' | 'accountStatus' | 'isBot'>[]>`
-      SELECT "level", "role", "accountStatus", "isBot" FROM "User" WHERE "id" = ${ownerId} FOR UPDATE
-    `;
-    if (!owner || !isHumanMember(owner)) return { status: 'forbidden' } as const;
-    const limit = ownedBotLimit(owner.level);
-    if (limit === 0) return { status: 'forbidden' } as const;
-    if (limit !== null && await tx.memberBot.count({ where: { ownerId } }) >= limit) {
-      return { status: 'quota', limit } as const;
-    }
+    const access = await lockOwnerCapacity(tx, ownerId);
+    if (access.status !== 'available') return access;
     const bot = await tx.memberBot.create({ data: { ...parsed.data, ownerId }, include: ownerDetails });
     return { status: 'created', bot } as const;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
   if (created.status === 'forbidden') return fail(res, 403, 'Bot Manager requires PL3 or higher', 'FORBIDDEN');
-  if (created.status === 'quota') return fail(res, 409, `Kuota ${created.limit} bot sudah penuh.`, 'BOT_QUOTA_REACHED', { limit: created.limit });
+  if (created.status === 'quota') return quotaReached(res, created.limit);
   return res.status(201).json({ success: true, data: ownerView(created.bot) });
 }));
 
@@ -147,7 +178,7 @@ memberBotsRouter.post('/:id/pairing', async (req, res) => {
   const bot = await findOwned(req);
   if (!bot) return fail(res, 404, 'Bot not found', 'NOT_FOUND');
   const code = issueSecret();
-  const expiresAt = new Date(Date.now() + 600_000);
+  const expiresAt = new Date(Date.now() + pairingLifetimeMs);
   const data = { pairingDigest: secretDigest(code), pairingExpires: expiresAt };
   await prisma.memberBotConnection.upsert({ where: { botId: bot.id }, create: { ...data, botId: bot.id }, update: data });
   return ok(res, { code, expiresAt });
@@ -169,6 +200,31 @@ botRuntimeRouter.post('/pair', botRoute(async (req, res) => {
   const parsed = z.object({ code: botSecret }).safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'Invalid pairing code', 'VALIDATION_ERROR');
   const digest = secretDigest(parsed.data.code);
+  const pending = await prisma.memberBotRuntimePairing.findUnique({ where: { digest } });
+  if (pending) {
+    const token = issueSecret();
+    const result = await prisma.$transaction(async tx => {
+      const access = await lockOwnerCapacity(tx, pending.ownerId);
+      const now = new Date();
+      const claimed = await tx.memberBotRuntimePairing.deleteMany({
+        where: { ownerId: pending.ownerId, digest, expiresAt: { gt: now } }
+      });
+      if (!claimed.count) return { status: 'invalid' } as const;
+      if (access.status !== 'available') return access;
+      const bot = await tx.memberBot.create({
+        data: {
+          ownerId: pending.ownerId, runtime: pending.runtime, name: runtimeName[pending.runtime],
+          config: { files: [], schedules: [] },
+          connection: { create: { tokenDigest: secretDigest(token), lastSeenAt: now } }
+        },
+        select: { id: true }
+      });
+      return { status: 'paired', botId: bot.id } as const;
+    });
+    if (result.status === 'quota') return quotaReached(res, result.limit);
+    if (result.status !== 'paired') return fail(res, 401, 'Pairing code invalid or expired', 'INVALID_PAIRING');
+    return ok(res, { botId: result.botId, token });
+  }
   const connection = await prisma.memberBotConnection.findUnique({ where: { pairingDigest: digest }, include: { bot: { include: { owner: true } } } });
   if (!connection || !isHumanMember(connection.bot.owner)) return fail(res, 401, 'Pairing code invalid or expired', 'INVALID_PAIRING');
   const token = issueSecret();
@@ -205,7 +261,7 @@ botRuntimeRouter.get('/config', botRoute(async (req, res) => {
   const loreCharacter = bot.loreCharacterId ? await prisma.loreItem.findFirst({
     where: { id: bot.loreCharacterId, creatorId: bot.ownerId, category: 'character' }, select: { id: true, name: true, shortDesc: true }
   }) : null;
-  return ok(res, { ...publicBot(bot), active: bot.active, allowMemberChat: bot.allowMemberChat,
+  return ok(res, { ...publicBot(bot), runtime: bot.runtime, active: bot.active, allowMemberChat: bot.allowMemberChat,
     ownerTelegramUserId: bot.telegramOwnerUserId, loreCharacter, policy: mornevenRuntimePolicy, config: bot.config });
 }));
 

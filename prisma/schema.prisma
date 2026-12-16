@@ -101,6 +101,7 @@ model User {
 
   refreshTokens                 RefreshToken[]
   managedBots                   MemberBot[] @relation("MemberBotOwner")
+  pendingBotRuntimePairing      MemberBotRuntimePairing?
   botIdentity                   MemberBot? @relation("MemberBotAccount")
   securitySessions              SecuritySession[]
   siteVisitEvents               SiteVisitEvent[]
@@ -485,11 +486,31 @@ model ChatConversation {
   @@unique([createdBy, memberBotId])
 }
 
+enum MemberBotRuntimeKind {
+  openclaw
+  zeroclaw
+  nanobot
+}
+
+enum MemberBotApiScope {
+  read
+  manage
+}
+
+model MemberBotRuntimePairing {
+  ownerId   String               @id
+  owner     User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  runtime   MemberBotRuntimeKind
+  digest    String               @unique
+  expiresAt DateTime
+}
+
 model MemberBot {
   id                  String   @id @default(uuid())
   ownerId             String
   owner               User     @relation("MemberBotOwner", fields: [ownerId], references: [id])
   name                String
+  runtime             MemberBotRuntimeKind?
   description         String   @default("")
   loreCharacterId     String?
   active              Boolean  @default(false)
@@ -502,10 +523,37 @@ model MemberBot {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
   connection          MemberBotConnection?
+  contentApiTokens    MemberBotApiToken[]
   conversations       ChatConversation[]
   runs                MemberBotRun[]
 
   @@index([ownerId])
+}
+
+model MemberBotApiToken {
+  id         String               @id @default(uuid())
+  botId      String
+  bot        MemberBot            @relation(fields: [botId], references: [id], onDelete: Cascade)
+  name       String
+  digest     String               @unique
+  scope      MemberBotApiScope
+  createdAt  DateTime             @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  actions    MemberBotApiAction[]
+
+  @@index([botId, createdAt])
+}
+
+model MemberBotApiAction {
+  tokenId     String
+  token       MemberBotApiToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  key         String
+  fingerprint String
+  status      Int?
+
+  @@id([tokenId, key])
 }
 
 model MemberBotConnection {

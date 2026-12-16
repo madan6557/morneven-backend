@@ -12,6 +12,7 @@ export interface BotRuntimeJob {
 export interface BotRuntimeConfig {
   id: string;
   name: string;
+  runtime: 'openclaw' | 'zeroclaw' | 'nanobot' | null;
   description: string;
   username: string | null;
   active: boolean;

@@ -14,7 +14,7 @@ import { recordSiteVisit } from '../modules/activity/site-visits.js';
 const ROLE_ADMIN = 'admin' as Role;
 const ROLE_SECURITY = 'security' as Role;
 
-// Set only by the bot-content gateway after validating the live owner and run.
+// Set only by the bot-content gateways after checking the current owner and delegation.
 const delegatedUsers = new WeakMap<Request, AuthUser>();
 export const setDelegatedContentUser = (req: Request, user: AuthUser) => delegatedUsers.set(req, user);
 export const isDelegatedBotContent = (req: Request) => delegatedUsers.has(req);

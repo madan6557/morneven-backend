@@ -27,7 +27,7 @@ import { securityRouter } from './modules/security/router.js';
 import { activityRouter } from './modules/activity/router.js';
 import { botManagerRouter } from './modules/bot-manager/router.js';
 import { memberBotsRouter, botRuntimeRouter, botSecret } from './modules/member-bots/router.js';
-import { botContentRouter } from './modules/member-bots/content.js';
+import { botApiContentRouter, botContentRouter } from './modules/member-bots/content.js';
 import { secretDigest } from './modules/member-bots/service.js';
 import { syncRouter } from './modules/sync/router.js';
 import { workspaceRouter } from './modules/workspace/router.js';
@@ -160,6 +160,7 @@ app.use('/v1/bot-runtime', rateLimit({ windowMs: 60_000, limit: 120, standardHea
   } }));
 app.use('/v1/bot-runtime/jobs/:id/content', botContentRouter);
 app.use('/v1/bot-runtime', botRuntimeRouter);
+app.use('/v1/bot-api/content', securityLimiters.api, botApiContentRouter);
 
 app.use((_req, res) => fail(res, 404, 'Route not found', 'NOT_FOUND'));
 

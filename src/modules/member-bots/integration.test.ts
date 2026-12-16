@@ -18,7 +18,7 @@ test('bot access and quotas, owner pairing, Chat Morneven permissions, and resul
   process.env.S3_ENDPOINT = 'http://127.0.0.1:9000';
   const { prisma } = await import('../../config/prisma.js');
   const { memberBotsRouter, botRuntimeRouter } = await import('./router.js');
-  const { botContentRouter } = await import('./content.js');
+  const { botApiContentRouter, botContentRouter } = await import('./content.js');
   const { chatRouter } = await import('../chat/router.js');
   const { contentAuthorshipRouter } = await import('../content-authorship/router.js');
   const app = express();
@@ -28,6 +28,7 @@ test('bot access and quotas, owner pairing, Chat Morneven permissions, and resul
   app.use('/v1/content-authorship', contentAuthorshipRouter);
   app.use('/v1/bot-runtime/jobs/:id/content', botContentRouter);
   app.use('/v1/bot-runtime', botRuntimeRouter);
+  app.use('/v1/bot-api/content', botApiContentRouter);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
@@ -57,6 +58,26 @@ test('bot access and quotas, owner pairing, Chat Morneven permissions, and resul
     }
 
     const root = '/bot-manager/owned';
+    await api(`${root}/runtime-pairing`, memberToken, 'POST', { runtime: 'zeroclaw' }, 403);
+    const connector = new MornevenBotRuntime(url);
+    const superseded = await api(`${root}/runtime-pairing`, ownerToken, 'POST', { runtime: 'nanobot' });
+    const current = await api(`${root}/runtime-pairing`, ownerToken, 'POST', { runtime: 'zeroclaw' });
+    assert.deepEqual(await api(root, ownerToken), []);
+    await assert.rejects(connector.pair(superseded.code), { status: 401 });
+    const exchanges = await Promise.allSettled([connector.pair(current.code), connector.pair(current.code)]);
+    const successes = exchanges.filter(result => result.status === 'fulfilled');
+    assert.equal(successes.length, 1);
+    assert.equal(exchanges.filter(result => result.status === 'rejected').length, 1);
+    const attached = new MornevenBotRuntime(url, successes[0].value.token);
+    assert.equal((await attached.config()).runtime, 'zeroclaw');
+    assert.equal((await attached.config()).active, false);
+    assert.equal((await attached.config()).username, null);
+    assert.equal(await attached.claim(), null);
+    for (const entry of ['openclaw', 'nanobot']) {
+      const { code } = await api(`${root}/runtime-pairing`, ownerToken, 'POST', { runtime: entry });
+      const binding = await connector.pair(code);
+      assert.equal((await new MornevenBotRuntime(url, binding.token).config()).runtime, entry);
+    }
     const [ownLore, otherLore] = await Promise.all([owner, member].map(user => prisma.loreItem.create({ data: {
       category: 'character', creatorId: user.id, name: `Fixture character ${user.username}`, shortDesc: 'Fixture appearance', fullDesc: 'Fixture story'
     } })));
@@ -81,6 +102,7 @@ test('bot access and quotas, owner pairing, Chat Morneven permissions, and resul
     assert.equal(limited.limit, 1);
     assert.equal(limited.bots.length, 1);
     assert.equal(limited.bots[0].active, false);
+    await api(`${root}/runtime-pairing`, memberToken, 'POST', { runtime: 'nanobot' }, 409);
     for (const [level, limit, create] of [[4, 2, true], [5, 2, false], [6, 3, true]] as const) {
       await prisma.user.update({ where: { id: member.id }, data: { level } });
       if (create) await api(root, memberToken, 'POST', { name: `PL${level} bot` }, 201);
@@ -108,6 +130,40 @@ test('bot access and quotas, owner pairing, Chat Morneven permissions, and resul
     assert(config.policy.rules.some(rule => rule.id === 'human-authorship'));
     assert.equal(await runtime.claim(), null);
 
+    const tokenPath = `${root}/${botId}/api-tokens`;
+    await api(tokenPath, memberToken, 'POST', { name: 'Non-owner', scope: 'manage' }, 404);
+    const readToken = await api(tokenPath, ownerToken, 'POST', { name: 'Read fixture', scope: 'read' }, 201);
+    const editToken = await api(tokenPath, ownerToken, 'POST', { name: 'Edit fixture', scope: 'manage' }, 201);
+    const listedTokens = await api(tokenPath, ownerToken);
+    assert.equal(listedTokens.length, 2);
+    assert(listedTokens.every((entry: object) => !('token' in entry) && !('digest' in entry)));
+    await api('/bot-runtime/config', editToken.token, 'GET', undefined, 401);
+    await api('/bot-api/content/news', token, 'GET', undefined, 401);
+    await api('/bot-api/content/news', readToken.token);
+    await api('/bot-api/content/news', readToken.token, 'POST', { text: 'Read-only token' }, 403);
+    await api('/bot-api/content/settings/migrations', editToken.token, 'GET', undefined, 404);
+    await api('/bot-api/content/news', editToken.token, 'POST', { text: 'Missing idempotency key' }, 422);
+
+    const apiNews = { text: `Content API fixture ${suffix}` };
+    const writeFromApi = (body: { text: string }) => fetch(`${url}/v1/bot-api/content/news`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${editToken.token}`, 'Content-Type': 'application/json', 'Idempotency-Key': `api-news-${suffix}` },
+      body: JSON.stringify(body)
+    });
+    const directWrite = await writeFromApi(apiNews);
+    assert.equal(directWrite.status, 201);
+    const apiItem = (await directWrite.json()).data;
+    assert.equal((await api(`/content-authorship/news/${apiItem.id}`, ownerToken)).status, 'ai-placeholder');
+    const retry = await writeFromApi(apiNews);
+    assert.deepEqual((await retry.json()).data, { alreadyApplied: true });
+    assert.equal((await writeFromApi({ text: 'Conflicting content' })).status, 409);
+    assert.equal(await prisma.news.count({ where: { authorId: owner.id, text: apiNews.text } }), 1);
+    await api(`${tokenPath}/${readToken.id}`, ownerToken, 'DELETE');
+    await api('/bot-api/content/news', readToken.token, 'GET', undefined, 401);
+    const tokenAudit = await api(`${root}/${botId}/activity`, ownerToken);
+    assert(tokenAudit.some((entry: { action: string }) => entry.action === 'bot.api.content.finished'));
+    assert(!JSON.stringify(tokenAudit).includes(editToken.token));
+
     const ownerDm = await api('/chat/bot-dm', ownerToken, 'POST', { botId });
     await prisma.user.update({ where: { id: member.id }, data: { level: 2 } });
     const available = await api(`${root}/directory`, memberToken);
@@ -130,6 +186,7 @@ test('bot access and quotas, owner pairing, Chat Morneven permissions, and resul
     assert.deepEqual(await runtime.content(job, 'POST', '/news', write, `different-key-${suffix}`), { alreadyApplied: true });
     assert.equal(await prisma.news.count({ where: { authorId: owner.id, text: write.text } }), 1);
     await prisma.user.update({ where: { id: owner.id }, data: { level: 1 } });
+    await api('/bot-api/content/news', editToken.token, 'GET', undefined, 403);
     await api(`${root}/${botId}/activity`, ownerToken, 'GET', undefined, 403);
     await assert.rejects(runtime.content(job, 'POST', '/news', { text: 'A different write after access was revoked' }, `denied-news-${suffix}`), { status: 403 });
     const completed = await runtime.complete(job, 'Beritanya sudah dibuat.');
