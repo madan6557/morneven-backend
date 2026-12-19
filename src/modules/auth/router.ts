@@ -6,6 +6,7 @@ import { AccountStatus, Role, Track } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma.js';
 import { env } from '../../config/env.js';
+import { allowsCookieRequest, readAuthCookie, setAuthCookies, clearAuthCookies } from '../../security/auth-cookies.js';
 import { allow, auth, hasPl7MaintenanceAccess } from '../../middleware/auth.js';
 import { authRateLimiter } from '../../middleware/security.js';
 import { validateBody } from '../../middleware/validate.js';
@@ -134,42 +135,6 @@ const inactiveAccountFailure = (status: AccountStatus) => {
 
 const hashRefreshToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
-const readCookie = (req: Request, name: string) => {
-  const cookie = req.headers.cookie;
-  if (!cookie) return undefined;
-  const pair = cookie
-    .split(';')
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${name}=`));
-  return pair ? decodeURIComponent(pair.slice(name.length + 1)) : undefined;
-};
-
-const setAuthCookies = (res: Response, tokens: { token: string; refreshToken: string }) => {
-  if (!env.authCookieEnabled) return;
-  const cookieOptions = {
-    httpOnly: true,
-    secure: env.nodeEnv === 'production',
-    sameSite: 'none' as const,
-    path: '/',
-    ...(env.authCookieDomain ? { domain: env.authCookieDomain } : {})
-  };
-  res.cookie('morneven_access_token', tokens.token, { ...cookieOptions, maxAge: 60 * 60 * 1000 });
-  res.cookie('morneven_refresh_token', tokens.refreshToken, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
-};
-
-const clearAuthCookies = (res: Response) => {
-  if (!env.authCookieEnabled) return;
-  const cookieOptions = {
-    httpOnly: true,
-    secure: env.nodeEnv === 'production',
-    sameSite: 'none' as const,
-    path: '/',
-    ...(env.authCookieDomain ? { domain: env.authCookieDomain } : {})
-  };
-  res.clearCookie('morneven_access_token', cookieOptions);
-  res.clearCookie('morneven_refresh_token', cookieOptions);
-};
-
 const issueTokens = async (
   user: { id: string; username: string; role: Role; level: number; track: Track },
   req?: Request,
@@ -264,7 +229,10 @@ authRouter.post('/login', authRateLimiter, requireTurnstile, validateBody(loginS
 });
 
 authRouter.post('/refresh', authRateLimiter, validateBody(refreshSchema), async (req, res) => {
-  const refreshToken = req.body.refreshToken || readCookie(req, 'morneven_refresh_token');
+  const cookie = readAuthCookie(req, 'refresh');
+  if (!req.body.refreshToken && cookie && !allowsCookieRequest(req)) return fail(res, 403, 'Origin not allowed', 'FORBIDDEN');
+  const refreshToken = req.body.refreshToken || cookie;
+  if (!refreshToken) return fail(res, 401, 'Missing refresh token', 'UNAUTHORIZED');
 
   try {
     const payload = jwt.verify(refreshToken, env.jwtRefreshSecret, { algorithms: ['HS256'] }) as { sub: string; sid?: string };

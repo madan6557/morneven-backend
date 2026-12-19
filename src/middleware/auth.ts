@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { AccountStatus, Role, Track } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { env } from '../config/env.js';
+import { allowsCookieRequest, readAuthCookie } from '../security/auth-cookies.js';
 import { fail } from '../utils/response.js';
 import { AuthUser } from '../types/auth.js';
 import { normalizeUserRole } from '../utils/serializers.js';
@@ -19,16 +20,6 @@ const delegatedUsers = new WeakMap<Request, AuthUser>();
 export const setDelegatedContentUser = (req: Request, user: AuthUser) => delegatedUsers.set(req, user);
 export const isDelegatedBotContent = (req: Request) => delegatedUsers.has(req);
 
-const readCookie = (req: Request, name: string) => {
-  const cookie = req.headers.cookie;
-  if (!cookie) return undefined;
-  const pair = cookie
-    .split(';')
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${name}=`));
-  return pair ? decodeURIComponent(pair.slice(name.length + 1)) : undefined;
-};
-
 const accountStatusFailure = (res: Response, status: AccountStatus) => {
   if (status === AccountStatus.banned) return fail(res, 403, 'Account is banned', 'ACCOUNT_BANNED');
   if (status === AccountStatus.suspended) return fail(res, 403, 'Account is suspended', 'ACCOUNT_SUSPENDED');
@@ -43,7 +34,9 @@ export const auth = async (req: Request, res: Response, next: NextFunction) => {
     return next();
   }
   const header = req.headers.authorization;
-  const accessToken = header?.startsWith('Bearer ') ? header.slice(7) : readCookie(req, 'morneven_access_token');
+  const bearer = header?.startsWith('Bearer ');
+  const accessToken = bearer ? header!.slice(7) : readAuthCookie(req, 'access');
+  if (!bearer && accessToken && !allowsCookieRequest(req)) return fail(res, 403, 'Origin not allowed', 'FORBIDDEN');
   if (!accessToken) return fail(res, 401, 'Missing token', 'UNAUTHORIZED');
 
   try {
