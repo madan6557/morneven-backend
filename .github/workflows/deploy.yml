@@ -2,7 +2,7 @@ name: Backend CI and deployment artifact
 
 on:
   push:
-    branches: [main]
+    branches: [main, deploy-cookie-staging]
   pull_request:
     branches: [main]
 
