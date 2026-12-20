@@ -42,9 +42,10 @@ const evictOldestIfNeeded = <K, V>(map: Map<K, V>, max: number) => {
 };
 
 export const syncActiveBlocksFromDb = async (force = false) => {
-  if (!securityFeatures.activeDefense || dbSyncInFlight) return;
+  if (!securityFeatures.activeDefense) return true;
+  if (dbSyncInFlight) return false;
   const now = Date.now();
-  if (!force && now - lastDbSyncAt < DB_SYNC_INTERVAL_MS) return;
+  if (!force && now - lastDbSyncAt < DB_SYNC_INTERVAL_MS) return true;
 
   dbSyncInFlight = true;
   lastDbSyncAt = now;
@@ -74,8 +75,10 @@ export const syncActiveBlocksFromDb = async (force = false) => {
         activeBlockCache.delete(k);
       }
     }
+    return true;
   } catch {
     // Keep serving from existing in-memory cache if DB is briefly busy.
+    return false;
   } finally {
     dbSyncInFlight = false;
   }

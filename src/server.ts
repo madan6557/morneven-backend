@@ -46,6 +46,11 @@ import { securityAuditPending } from './security/audit/events.js';
 import { securityAlertsPending } from './security/alerts/telegram.js';
 
 const app = express();
+let coldSecurityReady = !serverlessEnabled;
+async function hydrateColdSecurity() {
+  if (await syncActiveBlocksFromDb(true)) coldSecurityReady = true;
+  else if (serverlessEnabled) setTimeout(() => { void hydrateColdSecurity(); }, 2_000).unref();
+}
 const serviceStartedAt = new Date().toISOString();
 
 function readPackageVersion() {
@@ -75,7 +80,7 @@ const localController = (req: Request) => serverlessEnabled && ['127.0.0.1', '::
 app.post('/internal/serverless/prepare', async (req, res) => {
   if (!localController(req)) return res.sendStatus(404);
   // Rate-limit windows and queued security alerts must expire before a cold stop.
-  const minimumIdleMs = Math.max(20 * 60_000, env.authRateLimitWindowMs, env.rateLimitWindowMs, env.migrationRateLimitWindowMs, env.securityAlertCooldownMs);
+  const minimumIdleMs = Math.max(20 * 60_000, env.authRateLimitWindowMs, env.rateLimitWindowMs, env.migrationRateLimitWindowMs, env.securityAlertCooldownMs, env.securityBlockTtlMs);
   // Worker ticks are tracked for safety, but the gateway supplies the request-idle window.
   if (securityAuditPending() || securityAlertsPending() || !prepareSleep()) return res.sendStatus(409);
   try {
@@ -99,6 +104,7 @@ app.post('/internal/serverless/release', (req, res) => {
 app.use((req, res, next) => {
   if (req.path.startsWith('/internal/serverless/')) return res.sendStatus(404);
   if (!serverlessEnabled) return next();
+  if (!coldSecurityReady) return res.status(503).set('Retry-After', '2').end();
   if (isSleepPrepared()) return res.status(503).set('Retry-After', '1').end();
   const finish = beginActivity();
   res.once('finish', finish); res.once('close', finish);
@@ -208,7 +214,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 
 const server = app.listen(env.port, env.host, () => {
   console.log(`Morneven backend listening on ${env.host}:${env.port}`);
-  void syncActiveBlocksFromDb(true);
+  void hydrateColdSecurity();
 });
 
 // Strict anti-Slowloris HTTP timeouts (large authenticated uploads extend per-request timeout inside filesRouter)
