@@ -1,3 +1,4 @@
+import { isSleepPrepared, beginActivity, runBackgroundActivity } from '../../serverless.js';
 import { NextFunction, Request, Response, Router } from 'express';
 import { raw } from 'express';
 import bcrypt from 'bcryptjs';
@@ -1125,7 +1126,8 @@ const claimQueuedExtractionJob = async () => {
 };
 
 export const runExtractionWorkerTick = async () => {
-  if (extractionWorkerTicking) return;
+  if (extractionWorkerTicking || isSleepPrepared()) return;
+  const finishActivity = beginActivity();
   extractionWorkerTicking = true;
   try {
     await stopExpiredExtractionJobs();
@@ -1169,6 +1171,7 @@ export const runExtractionWorkerTick = async () => {
     }
   } finally {
     extractionWorkerTicking = false;
+    finishActivity();
   }
 };
 
@@ -2258,9 +2261,7 @@ settingsRouter.post('/migrations', auth, async (req, res) => {
   });
 
   const sourceAssetEndpoint = `${req.protocol}://${req.get('host')}/api/settings/migration/assets`;
-  setImmediate(() => {
-    void runMigrationJob(job.id, req.user!.username, targetUrl, sourceAssetEndpoint, parsed.data.secretKey, downloadName);
-  });
+  void runBackgroundActivity(() => runMigrationJob(job.id, req.user!.username, targetUrl, sourceAssetEndpoint, parsed.data.secretKey, downloadName));
 
   emitToUser(req.user!.username, 'settings.migration.updated', { job: serializeMigrationJob(job) as Record<string, unknown> });
   return res.status(202).json({ success: true, data: serializeMigrationJob(job) });
@@ -2333,9 +2334,7 @@ settingsRouter.post('/migrations/from-backup', auth, requirePl7AuthorMiddleware,
       }
     });
 
-    setImmediate(() => {
-      void runBackupRestoreJob(job.id, req.user!.username, downloadName, backup);
-    });
+    void runBackgroundActivity(() => runBackupRestoreJob(job.id, req.user!.username, downloadName, backup));
 
     emitToUser(req.user!.username, 'settings.migration.updated', { job: serializeMigrationJob(job) as Record<string, unknown> });
     return res.status(202).json({ success: true, data: serializeMigrationJob(job) });

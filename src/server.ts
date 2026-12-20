@@ -41,6 +41,9 @@ import {
 import { servePublicStorageObject } from './modules/files/public-storage.js';
 import { startExtractionWorker } from './modules/settings/router.js';
 import { startScheduledTaskWorker } from './scheduler/index.js';
+import { activitySnapshot, beginActivity, isSleepPrepared, prepareSleep, releaseSleep, serverlessEnabled } from './serverless.js';
+import { securityAuditPending } from './security/audit/events.js';
+import { securityAlertsPending } from './security/alerts/telegram.js';
 
 const app = express();
 const serviceStartedAt = new Date().toISOString();
@@ -67,6 +70,40 @@ const publicEdgeCache = (req: Request, res: Response, next: NextFunction) => {
   return next();
 };
 
+// The agreement endpoints are reachable only from inside this container.
+const localController = (req: Request) => serverlessEnabled && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+app.post('/internal/serverless/prepare', async (req, res) => {
+  if (!localController(req)) return res.sendStatus(404);
+  // Rate-limit windows and queued security alerts must expire before a cold stop.
+  const minimumIdleMs = Math.max(20 * 60_000, env.authRateLimitWindowMs, env.rateLimitWindowMs, env.migrationRateLimitWindowMs, env.securityAlertCooldownMs);
+  // Worker ticks are tracked for safety, but the gateway supplies the request-idle window.
+  if (securityAuditPending() || securityAlertsPending() || !prepareSleep()) return res.sendStatus(409);
+  try {
+    const [scheduled, extraction] = await Promise.all([
+      prisma.scheduledTask.findFirst({ where: { enabled: true, nextRunAt: { not: null } }, orderBy: { nextRunAt: 'asc' }, select: { nextRunAt: true } }),
+      prisma.extractionJob.count({ where: { status: { in: ['queued', 'processing'] } } })
+    ]);
+    const nextWakeAt = scheduled?.nextRunAt?.getTime() ?? null;
+    if (extraction || activitySnapshot().activities || securityAuditPending() || securityAlertsPending() || (nextWakeAt !== null && nextWakeAt - Date.now() < 120_000)) {
+      releaseSleep(); return res.sendStatus(409);
+    }
+    return res.json({ ready: true, nextWakeAt, minimumIdleMs });
+  } catch {
+    releaseSleep(); return res.sendStatus(503);
+  }
+});
+app.post('/internal/serverless/release', (req, res) => {
+  if (!localController(req)) return res.sendStatus(404);
+  releaseSleep(); return res.sendStatus(204);
+});
+app.use((req, res, next) => {
+  if (req.path.startsWith('/internal/serverless/')) return res.sendStatus(404);
+  if (!serverlessEnabled) return next();
+  if (isSleepPrepared()) return res.status(503).set('Retry-After', '1').end();
+  const finish = beginActivity();
+  res.once('finish', finish); res.once('close', finish);
+  next();
+});
 app.use(requestIdMiddleware);
 app.use(express.json({ limit: '1mb' }));
 applySecurityMiddleware(app);

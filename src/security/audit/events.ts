@@ -42,6 +42,8 @@ export const flushSecurityEvents = async () => {
   }
 };
 
+export const securityAuditPending = () => flushing || eventQueue.length > 0;
+
 const scheduleFlush = () => {
   if (flushTimer) return;
   flushTimer = setTimeout(() => {

@@ -36,6 +36,7 @@ let opsFlushTimer: NodeJS.Timeout | null = null;
 let opsInFlight = false;
 
 const ALERT_MIN_EVENTS = 10;
+export const securityAlertsPending = () => inFlight || opsInFlight || opsBuffer.size > 0 || (isTelegramConfigured() && totalSinceLastAlert > 0);
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

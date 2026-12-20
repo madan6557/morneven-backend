@@ -1,3 +1,4 @@
+import { beginActivity, isSleepPrepared, serverlessEnabled } from '../serverless.js';
 import { IncomingMessage, Server } from 'node:http';
 import { isIP, Socket } from 'node:net';
 import { createHash } from 'node:crypto';
@@ -175,9 +176,13 @@ export const attachRealtimeWebSocket = (server: Server) => {
   const sockets = new Set<Socket>();
   server.on('upgrade', async (req, rawSocket) => {
     const socket = rawSocket as Socket;
-    if (draining) {
+    if (draining || isSleepPrepared()) {
       socket.destroy();
       return;
+    }
+    if (serverlessEnabled) {
+      const finish = beginActivity();
+      socket.once('close', finish); socket.once('error', finish);
     }
     try {
       let pathname = '/';

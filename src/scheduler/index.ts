@@ -1,3 +1,4 @@
+import { isSleepPrepared, beginActivity } from '../serverless.js';
 import { randomUUID } from 'node:crypto';
 import { Prisma, type ScheduledTask } from '@prisma/client';
 import { z } from 'zod';
@@ -409,7 +410,8 @@ const executeTask = async (task: ScheduledTask) => {
 };
 
 export const runScheduledTaskTick = async () => {
-  if (ticking) return;
+  if (ticking || isSleepPrepared()) return;
+  const finishActivity = beginActivity();
   ticking = true;
   try {
     const due = await prisma.scheduledTask.findMany({
@@ -434,6 +436,7 @@ export const runScheduledTaskTick = async () => {
     }
   } finally {
     ticking = false;
+    finishActivity();
   }
 };
 

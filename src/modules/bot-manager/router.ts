@@ -1,3 +1,4 @@
+import { runBackgroundActivity } from '../../serverless.js';
 import { NextFunction, Request, Response, Router } from 'express';
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
@@ -5998,9 +5999,7 @@ botManagerRouter.post('/backups', async (req, res) => {
       progress: backupProgress(0, 'queued', 'Queued')
     }
   });
-  setImmediate(() => {
-    void runBotManagerBackupJob(job.id, req.user!.username, identityIds, downloadName);
-  });
+  void runBackgroundActivity(() => runBotManagerBackupJob(job.id, req.user!.username, identityIds, downloadName));
   return res.status(202).json({ success: true, data: serializeBackupJob(job) });
 });
 
