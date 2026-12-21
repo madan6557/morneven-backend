@@ -24,6 +24,9 @@ test('accepts a real /v1/atlas payload',{skip:!file},()=>{
   assert.equal(view.calendar.find(o=>o.id==='review')?.interval,10);
   assert.equal(view.calendar.find(o=>o.id==='light')?.day,296);
   assert.ok(view.regions.some(r=>r.id==='lira'));
+  assert.equal(view.markets?.length,208);
+  assert.equal(view.factions?.length,5);
+  assert.ok(view.factions?.some(f=>f.id===view.regions[0].faction_id));
   assert.equal(view.currency?.code,'KRM');
   assert.equal(view.currency?.reference_fiat,'IDR');
   assert.equal(view.currency?.base_idr_per_krm,1200);

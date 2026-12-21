@@ -1,4 +1,4 @@
-import { atlasPulse } from './pulse.js';
+import { atlasPulse, pulseStream } from './pulse.js';
 import { Router } from 'express';
 import { MapStatus } from '@prisma/client';
 import { z } from 'zod';
@@ -21,7 +21,8 @@ const markerSchema = z.object({
 });
 const markersSchema = z.object({ markers: z.array(markerSchema) });
 
-mapRouter.get('/pulse', auth, atlasPulse);
+mapRouter.get('/pulse', atlasPulse);
+mapRouter.get('/pulse/stream', pulseStream);
 mapRouter.get('/markers', auth, async (_req, res) => ok(res, await prisma.mapMarker.findMany()));
 mapRouter.put('/markers', auth, allow(canWriteMap), async (req, res) => {
   const parsed = markersSchema.safeParse(req.body);
