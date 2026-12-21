@@ -24,7 +24,17 @@ workspaceRouter.use(auth, (_req, res, next) => {
 type Role = 'owner' | 'editor' | 'viewer';
 type PublicationKind = z.infer<typeof publicationKind>;
 type Publication = { kind: PublicationKind; id: string; title: string; publishedAt: string; snapshot: unknown };
-type CatalogItem = { reference: Resource; title: string; group: string; values?: Record<string, string | number | boolean> };
+type CatalogItem = {
+  reference: Resource;
+  title: string;
+  group: string;
+  category?: string;
+  summary?: string;
+  thumbnail?: string;
+  status?: string;
+  progress?: number;
+  values?: Record<string, string | number | boolean>;
+};
 const emptyLayout = { schemaVersion: 1, sections: [] };
 const json = (value: unknown) => value as Prisma.InputJsonValue;
 const list = <T>(value: Prisma.JsonValue) => (Array.isArray(value) ? value : []) as T[];
@@ -148,6 +158,50 @@ async function requireWorkspace(req: Request, user: AuthUser, needed?: 'owner' |
   return { row, role };
 }
 
+export async function canAccessProjectWorkspace(projectId: string, user: AuthUser): Promise<Role | null> {
+  if (!slugId.safeParse(projectId).success || user.role === 'guest') return null;
+  const row = await prisma.projectWorkspace.findUnique({ where: { projectId } });
+  if (!row) return null;
+  return roleFor(row, user);
+}
+
+export async function workspaceMemberUsernames(projectId: string, exclude?: string): Promise<string[]> {
+  const row = await prisma.projectWorkspace.findUnique({
+    where: { projectId },
+    select: { ownerId: true, people: true, teams: true },
+  });
+  if (!row) return [];
+  const teamIdsList = list<TeamMembership>(row.teams).map((team) => team.id);
+  const [owner, teams] = await Promise.all([
+    prisma.user.findUnique({ where: { id: row.ownerId }, select: { username: true } }),
+    teamIdsList.length
+      ? prisma.team.findMany({ where: { id: { in: teamIdsList } }, select: { leader: true, members: true } })
+      : Promise.resolve([]),
+  ]);
+  const names = new Set<string>();
+  if (owner?.username) names.add(owner.username);
+  for (const person of list<PersonMembership>(row.people)) names.add(person.username);
+  for (const team of teams) {
+    if (team.leader) names.add(team.leader);
+    for (const member of list<string>(team.members)) names.add(member);
+  }
+  if (exclude) names.delete(exclude);
+  return [...names];
+}
+
+async function broadcastWorkspaceUpdated(projectId: string, revision: number, actor: string, action: string) {
+  const recipients = await workspaceMemberUsernames(projectId, actor);
+  if (recipients.length) {
+    emitToUsers(recipients, 'workspace.updated', {
+      projectId,
+      revision,
+      actor,
+      action,
+      at: new Date().toISOString(),
+    });
+  }
+}
+
 function resourceKey(ref: Resource) {
   if (ref.kind === 'content') return [ref.kind, ref.category, ref.id].join(':');
   return [ref.kind, ref.projectId, ref.kind === 'record' ? ref.databaseId : '', ref.recordId].join(':');
@@ -159,13 +213,30 @@ function references(data: WorkData) {
       for (const value of Object.values(row.cells)) if (Array.isArray(value)) result.push(...value);
     }
   }
-  for (const diagram of data.diagrams) if (diagram.kind === 'flow') {
-    for (const node of diagram.nodes) if (node.resource) result.push(node.resource);
+  for (const diagram of data.diagrams) {
+    if (diagram.kind === 'flow' || diagram.kind === 'board') {
+      for (const node of diagram.nodes) if (node.resource) result.push(node.resource);
+    } else if (diagram.kind === 'star') {
+      for (const seq of diagram.sequences) {
+        if (seq.resource) result.push(seq.resource);
+        for (const shot of seq.shots) if (shot.resource) result.push(shot.resource);
+      }
+    }
   }
   return result;
 }
-async function resources(user: AuthUser, own: ProjectWorkspace, data: WorkData, includeChoices = false) {
-  const refs = references(data);
+function pageSummary(doc: Layout): string {
+  for (const section of doc.sections) {
+    for (const block of section.blocks) {
+      if ((block.type === 'text' || block.type === 'callout') && block.body.trim()) {
+        return block.body.trim().slice(0, 180);
+      }
+    }
+  }
+  return '';
+}
+async function resources(user: AuthUser, own: ProjectWorkspace, data: WorkData, includeChoices = false, extraRefs: Resource[] = []) {
+  const refs = extraRefs.length ? [...references(data), ...extraRefs] : references(data);
   const keys = new Set(refs.map(resourceKey));
   const refProjects = [...new Set(refs.flatMap((ref) => ref.kind === 'content' ? [] : [ref.projectId]))];
   const memberships = await teamIds(user);
@@ -194,13 +265,48 @@ async function resources(user: AuthUser, own: ProjectWorkspace, data: WorkData, 
   };
   for (const entry of [{ projectId: own.projectId, title: ownTitle ?? 'Project', data }, ...other.filter((row) => access(row, user, memberships)).map((row) => ({ projectId: row.projectId, title: row.project.title, data: values(row) }))]) {
     for (const task of entry.data.tasks) {
-      add({ reference: { kind: 'task', projectId: entry.projectId, recordId: task.id }, title: task.title, group: entry.title, values: { done: task.status === 'done', status: task.status } });
+      add({
+        reference: { kind: 'task', projectId: entry.projectId, recordId: task.id },
+        title: task.title,
+        group: entry.title,
+        category: 'task',
+        summary: task.notes ? task.notes.slice(0, 160) : undefined,
+        status: task.status,
+        progress: task.status === 'done' ? 100 : task.status === 'in_progress' ? 50 : task.status === 'review' ? 75 : task.status === 'finalizing' ? 90 : 0,
+        values: { done: task.status === 'done', status: task.status },
+      });
+    }
+    for (const page of entry.data.pages) {
+      add({
+        reference: { kind: 'page', projectId: entry.projectId, recordId: page.id },
+        title: page.title,
+        group: 'Pages',
+        category: 'page',
+        summary: pageSummary(page.layout) || undefined,
+      });
+    }
+    for (const report of entry.data.reports) {
+      add({
+        reference: { kind: 'report', projectId: entry.projectId, recordId: report.id },
+        title: report.title,
+        group: 'Reports',
+        category: 'report',
+        summary: report.note ? report.note.slice(0, 160) : `${report.from} → ${report.to}`,
+        progress: report.percent,
+        values: { percent: report.percent, from: report.from, to: report.to },
+      });
     }
     for (const db of entry.data.databases) for (const row of db.records) {
       const fields = new Map(db.fields.map((field) => [field.id, field.name]));
       const scalarCells = Object.fromEntries(Object.entries(row.cells).flatMap(([key, value]) =>
         Array.isArray(value) ? [] : [[fields.get(key) ?? key, value]]));
-      add({ reference: { kind: 'record', projectId: entry.projectId, databaseId: db.id, recordId: row.id }, title: row.title, group: entry.title + ' / ' + db.title, values: scalarCells });
+      add({
+        reference: { kind: 'record', projectId: entry.projectId, databaseId: db.id, recordId: row.id },
+        title: row.title,
+        group: entry.title + ' / ' + db.title,
+        category: 'record',
+        values: scalarCells,
+      });
     }
   }
   const content = refs.filter((ref) => ref.kind === 'content');
@@ -208,26 +314,24 @@ async function resources(user: AuthUser, own: ProjectWorkspace, data: WorkData, 
   if (content.length || includeChoices) {
     const count = includeChoices ? 100 : undefined;
     const [projects, lore, gallery, news] = await Promise.all([
-      prisma.project.findMany({ where: includeChoices ? { OR: [{ archived: false }, { id: search('project') }] } : { id: search('project') }, select: { id: true, title: true }, take: count, orderBy: { updatedAt: 'desc' } }),
-      prisma.loreItem.findMany({ where: includeChoices ? {} : { id: { in: content.map((ref) => ref.id) } }, select: { id: true, name: true, category: true }, take: count, orderBy: { updatedAt: 'desc' } }),
-      prisma.galleryItem.findMany({ where: includeChoices ? {} : { id: search('gallery') }, select: { id: true, title: true }, take: count, orderBy: { uploadDate: 'desc' } }),
-      prisma.news.findMany({ where: { hasDetail: true, ...(includeChoices ? {} : { id: search('news') }) }, select: { id: true, text: true }, take: count, orderBy: { publishDate: 'desc' } }),
+      prisma.project.findMany({ where: includeChoices ? { OR: [{ archived: false }, { id: search('project') }] } : { id: search('project') }, select: { id: true, title: true, shortDesc: true, thumbnail: true, status: true }, take: count, orderBy: { updatedAt: 'desc' } }),
+      prisma.loreItem.findMany({ where: includeChoices ? {} : { id: { in: content.map((ref) => ref.id) } }, select: { id: true, name: true, category: true, shortDesc: true, thumbnail: true }, take: count, orderBy: { updatedAt: 'desc' } }),
+      prisma.galleryItem.findMany({ where: includeChoices ? {} : { id: search('gallery') }, select: { id: true, title: true, caption: true, thumbnail: true }, take: count, orderBy: { uploadDate: 'desc' } }),
+      prisma.news.findMany({ where: { hasDetail: true, ...(includeChoices ? {} : { id: search('news') }) }, select: { id: true, text: true, thumbnail: true }, take: count, orderBy: { publishDate: 'desc' } }),
     ]);
-    for (const item of projects) add({ reference: { kind: 'content', category: 'project', id: item.id }, title: item.title, group: 'Projects' });
+    for (const item of projects) add({ reference: { kind: 'content', category: 'project', id: item.id }, title: item.title, group: 'Projects', category: 'project', summary: item.shortDesc?.slice(0, 160) || undefined, thumbnail: item.thumbnail || undefined, status: item.status });
     const kinds = { character: 'characters', place: 'places', technology: 'tech', creature: 'creatures', event: 'events', other: 'other' } as const;
     for (const item of lore) {
       const kind = kinds[item.category as keyof typeof kinds];
-      if (kind) add({ reference: { kind: 'content', category: kind, id: item.id }, title: item.name, group: 'Lore' });
+      if (kind) add({ reference: { kind: 'content', category: kind, id: item.id }, title: item.name, group: 'Lore', category: kind, summary: item.shortDesc?.slice(0, 160) || undefined, thumbnail: item.thumbnail || undefined });
     }
-    for (const item of gallery) add({ reference: { kind: 'content', category: 'gallery', id: item.id }, title: item.title, group: 'Gallery' });
-    for (const item of news) add({ reference: { kind: 'content', category: 'news', id: item.id }, title: item.text, group: 'News' });
+    for (const item of gallery) add({ reference: { kind: 'content', category: 'gallery', id: item.id }, title: item.title, group: 'Gallery', category: 'gallery', summary: item.caption?.slice(0, 160) || undefined, thumbnail: item.thumbnail || undefined });
+    for (const item of news) add({ reference: { kind: 'content', category: 'news', id: item.id }, title: item.text, group: 'News', category: 'news', thumbnail: item.thumbnail || undefined });
   }
   return result;
 }
 
-async function visibleData(row: ProjectWorkspace, user: AuthUser, data: WorkData) {
-  if (!references(data).length) return data;
-  const known = new Set((await resources(user, row, data)).map((entry) => resourceKey(entry.reference)));
+function filterVisibleData(data: WorkData, known: Set<string>): WorkData {
   const allowed = (ref: Resource) => known.has(resourceKey(ref));
   return {
     ...data,
@@ -236,24 +340,53 @@ async function visibleData(row: ProjectWorkspace, user: AuthUser, data: WorkData
         ...record, cells: Object.fromEntries(Object.entries(record.cells).map(([key, value]) => [key, Array.isArray(value) ? value.filter(allowed) : value])),
       })),
     })),
-    diagrams: data.diagrams.map((diagram) => diagram.kind === 'flow' ? {
-      ...diagram, nodes: diagram.nodes.map((node) => ({
-        ...node, resource: node.resource && allowed(node.resource) ? node.resource : undefined,
-      })),
-    } : diagram),
+    diagrams: data.diagrams.map((diagram) => {
+      if (diagram.kind === 'flow') {
+        return { ...diagram, nodes: diagram.nodes.map((node) => ({ ...node, resource: node.resource && allowed(node.resource) ? node.resource : undefined })) };
+      }
+      if (diagram.kind === 'board') {
+        return { ...diagram, nodes: diagram.nodes.map((node) => ({ ...node, resource: node.resource && allowed(node.resource) ? node.resource : undefined })) };
+      }
+      if (diagram.kind === 'star') {
+        return {
+          ...diagram,
+          sequences: diagram.sequences.map((seq) => ({
+            ...seq,
+            resource: seq.resource && allowed(seq.resource) ? seq.resource : undefined,
+            shots: seq.shots.map((shot) => ({ ...shot, resource: shot.resource && allowed(shot.resource) ? shot.resource : undefined })),
+          })),
+        };
+      }
+      return diagram;
+    }),
   };
 }
 
+async function visibleData(row: ProjectWorkspace, user: AuthUser, data: WorkData) {
+  if (!references(data).length) return data;
+  const known = new Set((await resources(user, row, data)).map((entry) => resourceKey(entry.reference)));
+  return filterVisibleData(data, known);
+}
+
 function preserveHiddenReferences(next: WorkData, previous: WorkData, available: WorkData): WorkData {
-  const findRecord = (data: WorkData, dbId: string, rowId: string) =>
-    data.databases.find((db) => db.id === dbId)?.records.find((row) => row.id === rowId);
+  const indexRecords = (data: WorkData) => {
+    const map = new Map<string, WorkData['databases'][number]['records'][number]>();
+    for (const db of data.databases) {
+      for (const row of db.records) map.set(`${db.id}:${row.id}`, row);
+    }
+    return map;
+  };
+  const prevRecords = indexRecords(previous);
+  const availRecords = indexRecords(available);
+  const prevDiagrams = new Map(previous.diagrams.map((item) => [item.id, item]));
+  const availDiagrams = new Map(available.diagrams.map((item) => [item.id, item]));
   return {
     ...next,
     databases: next.databases.map((db) => ({
       ...db,
       records: db.records.map((record) => {
-        const old = findRecord(previous, db.id, record.id);
-        const visible = findRecord(available, db.id, record.id);
+        const old = prevRecords.get(`${db.id}:${record.id}`);
+        const visible = availRecords.get(`${db.id}:${record.id}`);
         const cells = { ...record.cells };
         for (const field of db.fields) {
           if (field.kind !== 'relation') continue;
@@ -270,15 +403,49 @@ function preserveHiddenReferences(next: WorkData, previous: WorkData, available:
       }),
     })),
     diagrams: next.diagrams.map((diagram) => {
-      if (diagram.kind !== 'flow') return diagram;
-      const original = previous.diagrams.find((item) => item.id === diagram.id);
-      const visible = available.diagrams.find((item) => item.id === diagram.id);
-      if (original?.kind !== 'flow' || visible?.kind !== 'flow') return diagram;
-      return { ...diagram, nodes: diagram.nodes.map((node) => {
-        const prior = original.nodes.find((item) => item.id === node.id)?.resource;
-        return !node.resource && prior && !visible.nodes.find((item) => item.id === node.id)?.resource
-          ? { ...node, resource: prior } : node;
-      }) };
+      const original = prevDiagrams.get(diagram.id);
+      const visible = availDiagrams.get(diagram.id);
+      if (diagram.kind === 'flow' && original?.kind === 'flow' && visible?.kind === 'flow') {
+        const origNodes = new Map(original.nodes.map((item) => [item.id, item.resource]));
+        const visNodes = new Map(visible.nodes.map((item) => [item.id, item.resource]));
+        return { ...diagram, nodes: diagram.nodes.map((node) => {
+          const prior = origNodes.get(node.id);
+          return !node.resource && prior && !visNodes.get(node.id)
+            ? { ...node, resource: prior } : node;
+        }) };
+      }
+      if (diagram.kind === 'board' && original?.kind === 'board' && visible?.kind === 'board') {
+        const origNodes = new Map(original.nodes.map((item) => [item.id, item.resource]));
+        const visNodes = new Map(visible.nodes.map((item) => [item.id, item.resource]));
+        return { ...diagram, nodes: diagram.nodes.map((node) => {
+          const prior = origNodes.get(node.id);
+          return !node.resource && prior && !visNodes.get(node.id)
+            ? { ...node, resource: prior } : node;
+        }) };
+      }
+      if (diagram.kind === 'star' && original?.kind === 'star' && visible?.kind === 'star') {
+        const origSeqs = new Map(original.sequences.map((item) => [item.id, item]));
+        const visSeqs = new Map(visible.sequences.map((item) => [item.id, item]));
+        return {
+          ...diagram,
+          sequences: diagram.sequences.map((seq) => {
+            const origSeq = origSeqs.get(seq.id);
+            const visSeq = visSeqs.get(seq.id);
+            const origShots = new Map(origSeq?.shots.map((item) => [item.id, item.resource]) ?? []);
+            const visShots = new Map(visSeq?.shots.map((item) => [item.id, item.resource]) ?? []);
+            return {
+              ...seq,
+              resource: !seq.resource && origSeq?.resource && !visSeq?.resource ? origSeq.resource : seq.resource,
+              shots: seq.shots.map((shot) => {
+                const prior = origShots.get(shot.id);
+                return !shot.resource && prior && !visShots.get(shot.id)
+                  ? { ...shot, resource: prior } : shot;
+              }),
+            };
+          }),
+        };
+      }
+      return diagram;
     }),
   };
 }
@@ -329,7 +496,12 @@ workspaceRouter.put('/projects/:projectId', route(async (req, res, user) => {
   const input = z.object({ revision: version, data: workspaceData }).parse(req.body);
   const prev = values(row);
   const previousItems = new Map(prev.tasks.map((task) => [task.id, task]));
-  const data = await visibleData(row, user, input.data);
+  const prevRefs = references(prev);
+  const hasAnyRefs = prevRefs.length > 0 || references(input.data).length > 0;
+  const knownKeys = hasAnyRefs
+    ? new Set((await resources(user, row, input.data, false, prevRefs)).map((entry) => resourceKey(entry.reference)))
+    : new Set<string>();
+  const data = filterVisibleData(input.data, knownKeys);
   const previousReports = new Map(prev.reports.map((report) => [report.id, report]));
   data.reports = data.reports.flatMap((report) => {
     const saved = previousReports.get(report.id);
@@ -346,9 +518,11 @@ workspaceRouter.put('/projects/:projectId', route(async (req, res, user) => {
     ...task,
     completedOn: task.status === 'done' ? previousItems.get(task.id)?.completedOn || today : '',
   }));
-  const previousVisible = await visibleData(row, user, prev);
+  const previousVisible = filterVisibleData(prev, knownKeys);
   const persisted = preserveHiddenReferences(data, prev, previousVisible);
-  return ok(res, { revision: await save(row, user, input.revision, persisted, 'Workspace updated'), data });
+  const revision = await save(row, user, input.revision, persisted, 'Workspace updated');
+  void broadcastWorkspaceUpdated(row.projectId, revision, user.username, 'workspace.save').catch(() => undefined);
+  return ok(res, { revision, data });
 }));
 workspaceRouter.get('/projects/:projectId/catalog', route(async (req, res, user) => {
   const { row, role } = await requireWorkspace(req, user);
@@ -394,6 +568,7 @@ workspaceRouter.post('/projects/:projectId/reports', route(async (req, res, user
   const report = makeReport(data.tasks, input, randomUUID());
   data.reports.push(report);
   const revision = await save(row, user, input.revision, data, 'Progress report created');
+  void broadcastWorkspaceUpdated(row.projectId, revision, user.username, 'report.create').catch(() => undefined);
   return ok(res, { revision, report });
 }));
 
@@ -431,14 +606,16 @@ function snapshotFor(data: WorkData, kind: PublicationKind, id: string, publishe
   if (kind === 'report') return data.reports.find((item) => item.id === id);
   const diagram = data.diagrams.find((item) => item.id === id);
   if (diagram?.kind === 'flow') return { ...diagram, nodes: diagram.nodes.map(({ resource: _resource, ...node }) => node) };
+  if (diagram?.kind === 'board') return { ...diagram, nodes: diagram.nodes.map(({ resource: _resource, ...node }) => node) };
   if (diagram?.kind === 'star') return {
-    ...diagram, sequences: diagram.sequences.map((sequence) => ({
-      ...sequence, shots: sequence.shots.map(({ taskId: _taskId, ...shot }) => shot),
+    ...diagram, sequences: diagram.sequences.map(({ resource: _seqResource, ...sequence }) => ({
+      ...sequence, shots: sequence.shots.map(({ taskId: _taskId, resource: _shotResource, ...shot }) => shot),
     })),
   };
   if (diagram?.kind === 'connections') {
     // Published graphs link to approved snapshots. Live record relations are workspace-only.
     const entries = published.filter((item) => item.id !== id && (item.snapshot as { kind?: string }).kind !== 'publishedConnections').map(({ id, kind, title }) => ({ id, kind, title }));
+    const entryIds = new Set(entries.map((entry) => entry.id));
     const edges = published.filter((item) => item.kind === 'page').flatMap((page) => {
       const document = layout.safeParse((page.snapshot as { layout?: unknown }).layout);
       if (!document.success) return [];
@@ -447,7 +624,11 @@ function snapshotFor(data: WorkData, kind: PublicationKind, id: string, publishe
         id: page.id + ':' + entry.id, from: page.id, to: entry.id, label: '',
       }));
     });
-    return { ...diagram, kind: 'publishedConnections', entries, edges };
+    const customEdges = (diagram.customEdges ?? []).filter((edge) => entryIds.has(edge.from) && entryIds.has(edge.to));
+    const pinned = diagram.pinned
+      ? Object.fromEntries(Object.entries(diagram.pinned).filter(([key]) => entryIds.has(key)))
+      : undefined;
+    return { ...diagram, kind: 'publishedConnections', entries, edges, customEdges, pinned };
   }
 }
 workspaceRouter.get('/projects/:projectId/preview/:kind/:id', route(async (req, res, user) => {
@@ -484,6 +665,7 @@ workspaceRouter.post('/projects/:projectId/publications', route(async (req, res,
   }
   if (Buffer.byteLength(JSON.stringify(published)) > maxBytes) throw new WorkspaceError(422, 'Unpublish older pages before publishing more.');
   const revision = await save(row, user, input.revision, data, input.publish ? 'Snapshot published' : 'Snapshot unpublished', { published: json(published) });
+  void broadcastWorkspaceUpdated(row.projectId, revision, user.username, input.publish ? 'publication.publish' : 'publication.unpublish').catch(() => undefined);
   return ok(res, { revision });
 }));
 workspaceRouter.get('/projects/:projectId/history', route(async (req, res, user) => {
@@ -520,5 +702,6 @@ workspaceRouter.post('/projects/:projectId/comments', route(async (req, res, use
     return comment;
   });
   if (recipients.length) emitToUsers(recipients, 'notifications.updated', {});
+  void broadcastWorkspaceUpdated(row.projectId, row.revision, user.username, 'comment.create').catch(() => undefined);
   return ok(res, entry);
 }));

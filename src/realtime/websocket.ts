@@ -13,11 +13,71 @@ import { normalizeUserRole } from '../utils/serializers.js';
 import { securityFeatures } from '../security/config.js';
 import { restoreExpiredAccountStatus } from '../modules/personnel/service.js';
 import { recordSecurityAlertSignal } from '../security/alerts/telegram.js';
+import { canAccessProjectWorkspace } from '../modules/workspace/router.js';
 
 const WS_MAX_FRAME_BYTES = 16 * 1024;
 const WS_IDLE_TIMEOUT_MS = 90 * 1000;
 const WS_MSG_WINDOW_MS = 10 * 1000;
 const WS_MSG_MAX_PER_WINDOW = 20;
+const WS_PRESENCE_MAX_PER_WINDOW = 60;
+
+const PRESENCE_COLORS = ['#22d3ee', '#eab308', '#a78bfa', '#34d399', '#fb7185', '#38bdf8', '#f59e0b'];
+const pickPresenceColor = (username: string) => {
+  let hash = 0;
+  for (let i = 0; i < username.length; i += 1) hash = (hash * 31 + username.charCodeAt(i)) >>> 0;
+  return PRESENCE_COLORS[hash % PRESENCE_COLORS.length];
+};
+
+type WorkspacePeerEntry = {
+  username: string;
+  role: string;
+  color: string;
+  view: string;
+  diagramId?: string;
+  selectedId?: string;
+  cursor?: { x: number; y: number };
+  updatedAt: string;
+};
+const workspaceRooms = new Map<string, Map<Socket, WorkspacePeerEntry>>();
+const socketWorkspaceRooms = new WeakMap<Socket, Set<string>>();
+
+const roomPeers = (projectId: string) => {
+  const room = workspaceRooms.get(projectId);
+  if (!room) return [];
+  const byUser = new Map<string, WorkspacePeerEntry>();
+  for (const entry of room.values()) byUser.set(entry.username, entry);
+  return [...byUser.values()];
+};
+
+const broadcastWorkspaceRoom = (projectId: string, event: string, payload: Record<string, unknown>, exclude?: Socket) => {
+  const room = workspaceRooms.get(projectId);
+  if (!room) return;
+  for (const peerSocket of room.keys()) {
+    if (peerSocket === exclude || peerSocket.destroyed || !peerSocket.writable) continue;
+    writeFrame(peerSocket, { event, payload });
+  }
+};
+
+const leaveWorkspaceRoom = (socket: Socket, projectId: string) => {
+  const room = workspaceRooms.get(projectId);
+  if (!room || !room.has(socket)) return;
+  room.delete(socket);
+  const joined = socketWorkspaceRooms.get(socket);
+  if (joined) {
+    joined.delete(projectId);
+    if (joined.size === 0) socketWorkspaceRooms.delete(socket);
+  }
+  if (room.size === 0) workspaceRooms.delete(projectId);
+  else broadcastWorkspaceRoom(projectId, 'workspace.presence.state', { projectId, peers: roomPeers(projectId) });
+};
+
+const leaveAllWorkspaceRooms = (socket: Socket) => {
+  const joined = socketWorkspaceRooms.get(socket);
+  if (!joined || joined.size === 0) return;
+  for (const projectId of [...joined]) {
+    leaveWorkspaceRoom(socket, projectId);
+  }
+};
 
 const connectionsByIp = new Map<string, number>();
 let totalConnections = 0;
@@ -138,16 +198,75 @@ const conversationRecipients = async (conversationId: string, exclude?: string) 
   return members.map((member) => member.username);
 };
 
+type ParsedClientEvent = { event?: string; clientEventId?: string; payload?: Record<string, unknown> };
+
 const handleClientEvent = async (
+  socket: Socket,
   user: AuthUser,
-  raw: string,
+  parsed: ParsedClientEvent,
   send: (event: string, payload: Record<string, unknown>, meta?: RealtimeEventMeta) => void
 ) => {
-  const parsed = JSON.parse(raw) as { event?: string; clientEventId?: string; payload?: Record<string, unknown> };
   if (parsed.event === 'chat.resume') {
     const afterSequence = typeof parsed.payload?.afterSequence === 'number' ? parsed.payload.afterSequence : 0;
     const replayed = replayRealtimeEvents(user.username, afterSequence, send);
     send('socket.resume.completed', { afterSequence, replayed, latestSequence: afterSequence + replayed });
+    return;
+  }
+  if (parsed.event === 'workspace.join') {
+    const projectId = typeof parsed.payload?.projectId === 'string' ? parsed.payload.projectId : '';
+    if (!projectId) return;
+    const role = await canAccessProjectWorkspace(projectId, user);
+    if (!role) return;
+    let room = workspaceRooms.get(projectId);
+    if (!room) {
+      room = new Map();
+      workspaceRooms.set(projectId, room);
+    }
+    let joined = socketWorkspaceRooms.get(socket);
+    if (!joined) {
+      joined = new Set();
+      socketWorkspaceRooms.set(socket, joined);
+    }
+    joined.add(projectId);
+    const entry: WorkspacePeerEntry = {
+      username: user.username,
+      role,
+      color: pickPresenceColor(user.username),
+      view: typeof parsed.payload?.view === 'string' ? parsed.payload.view.slice(0, 32) : 'diagrams',
+      diagramId: typeof parsed.payload?.diagramId === 'string' ? parsed.payload.diagramId.slice(0, 180) : undefined,
+      selectedId: typeof parsed.payload?.selectedId === 'string' ? parsed.payload.selectedId.slice(0, 220) : undefined,
+      updatedAt: new Date().toISOString(),
+    };
+    room.set(socket, entry);
+    const peers = roomPeers(projectId);
+    send('workspace.presence.state', { projectId, peers });
+    broadcastWorkspaceRoom(projectId, 'workspace.presence.state', { projectId, peers }, socket);
+    return;
+  }
+  if (parsed.event === 'workspace.leave') {
+    const projectId = typeof parsed.payload?.projectId === 'string' ? parsed.payload.projectId : '';
+    if (projectId) leaveWorkspaceRoom(socket, projectId);
+    return;
+  }
+  if (parsed.event === 'workspace.presence') {
+    const projectId = typeof parsed.payload?.projectId === 'string' ? parsed.payload.projectId : '';
+    const room = projectId ? workspaceRooms.get(projectId) : undefined;
+    const current = room?.get(socket);
+    if (!room || !current) return;
+    const rawCursor = parsed.payload?.cursor as { x?: unknown; y?: unknown } | undefined;
+    const cursor = rawCursor && typeof rawCursor.x === 'number' && typeof rawCursor.y === 'number' && Number.isFinite(rawCursor.x) && Number.isFinite(rawCursor.y)
+      ? { x: Math.max(-20000, Math.min(20000, rawCursor.x)), y: Math.max(-20000, Math.min(20000, rawCursor.y)) }
+      : undefined;
+    const next: WorkspacePeerEntry = {
+      ...current,
+      view: typeof parsed.payload?.view === 'string' ? parsed.payload.view.slice(0, 32) : current.view,
+      diagramId: parsed.payload?.diagramId === null ? undefined : (typeof parsed.payload?.diagramId === 'string' ? parsed.payload.diagramId.slice(0, 180) : current.diagramId),
+      selectedId: parsed.payload?.selectedId === null ? undefined : (typeof parsed.payload?.selectedId === 'string' ? parsed.payload.selectedId.slice(0, 220) : current.selectedId),
+      cursor,
+      updatedAt: new Date().toISOString(),
+    };
+    room.set(socket, next);
+    broadcastWorkspaceRoom(projectId, 'workspace.presence.update', { projectId, peer: next }, socket);
     return;
   }
   const conversationId = typeof parsed.payload?.conversationId === 'string' ? parsed.payload.conversationId : undefined;
@@ -265,6 +384,7 @@ export const attachRealtimeWebSocket = (server: Server) => {
       writeFrame(socket, { event: 'socket.ready', payload: { username: user.username, resumeSupported: true } });
 
       let msgCount = 0;
+      let presenceCount = 0;
       let msgWindowStart = Date.now();
 
       socket.on('data', (buffer) => {
@@ -273,13 +393,7 @@ export const attachRealtimeWebSocket = (server: Server) => {
         if (now - msgWindowStart > WS_MSG_WINDOW_MS) {
           msgWindowStart = now;
           msgCount = 0;
-        }
-        msgCount += 1;
-        if (msgCount > WS_MSG_MAX_PER_WINDOW) {
-          recordSecurityAlertSignal('ws_abuse', pathname);
-          socket.end();
-          socket.destroy();
-          return;
+          presenceCount = 0;
         }
         const text = decodeTextFrame(buffer);
         if (text === '__close__') {
@@ -287,7 +401,26 @@ export const attachRealtimeWebSocket = (server: Server) => {
           return;
         }
         if (!text) return;
-        void handleClientEvent(user, text, (event, payload, meta) => {
+        let parsed: ParsedClientEvent;
+        try {
+          parsed = JSON.parse(text) as ParsedClientEvent;
+        } catch {
+          return;
+        }
+        const eventName = typeof parsed.event === 'string' ? parsed.event : '';
+        if (eventName === 'workspace.presence') {
+          presenceCount += 1;
+          if (presenceCount > WS_PRESENCE_MAX_PER_WINDOW) return;
+        } else {
+          msgCount += 1;
+          if (msgCount > WS_MSG_MAX_PER_WINDOW) {
+            recordSecurityAlertSignal('ws_abuse', pathname);
+            socket.end();
+            socket.destroy();
+            return;
+          }
+        }
+        void handleClientEvent(socket, user, parsed, (event, payload, meta) => {
           writeFrame(socket, { event, payload, ...(meta ? { meta } : {}) });
         }).catch(() => undefined);
       });
@@ -295,6 +428,7 @@ export const attachRealtimeWebSocket = (server: Server) => {
       const teardown = () => {
         if (cleanedUp) return;
         cleanedUp = true;
+        leaveAllWorkspaceRooms(socket);
         sockets.delete(socket);
         totalConnections = Math.max(0, totalConnections - 1);
         const rem = (connectionsByIp.get(clientIp) ?? 1) - 1;
