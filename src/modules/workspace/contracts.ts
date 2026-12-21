@@ -54,9 +54,22 @@ const field = z.object({
   calculation: z.enum(['count', 'sum', 'average', 'percent', 'add', 'subtract', 'multiply', 'divide']).optional(),
   right: id.optional(),
 });
+export const externalLinkProvider = z.enum(['google-drive', 'onedrive', 'dropbox', 'mega', 'webdav', 'other']);
+export const externalLink = z.object({
+  id,
+  label: z.string().trim().min(1).max(120),
+  url: z.string().trim().max(2048).refine((value) =>
+    /^https?:\/\//i.test(value) && !/[\\\x00-\x1f\x7f]/.test(value),
+    'Use an HTTP(S) URL.',
+  ),
+  provider: externalLinkProvider.default('other'),
+  kind: z.enum(['folder', 'file', 'video', 'doc', 'other']).default('other'),
+});
 export const resource = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('record'), projectId: id, databaseId: id, recordId: id }),
   z.object({ kind: z.literal('task'), projectId: id, recordId: id }),
+  z.object({ kind: z.literal('page'), projectId: id, recordId: id }),
+  z.object({ kind: z.literal('report'), projectId: id, recordId: id }),
   z.object({ kind: z.literal('content'), category: contentKinds, id }),
 ]);
 const cell = z.union([z.string().max(4000), z.number().finite(), z.boolean(), z.array(resource).max(30)]);
@@ -71,15 +84,92 @@ const table = z.object({
   records: z.array(z.object({ id, title: name, cells: z.record(cell) })).max(1000),
   views: z.array(view).min(1).max(20),
 });
-const node = z.object({ id, label: name, x: z.number().min(0).max(10000), y: z.number().min(0).max(10000), shape: z.enum(['step', 'decision', 'start']), resource: resource.optional() });
-const edge = z.object({ id, from: id, to: id, label: z.string().max(100) });
-const stage = z.object({ id, name });
-const shot = z.object({ id, name, notes: text, taskId: id.optional(), statuses: z.record(status) });
-const sequence = z.object({ id, name, shots: z.array(shot).max(150) });
+const edgeStyle = z.enum(['solid', 'dashed', 'animated']);
+const colorToken = z.string().max(24).optional();
+const node = z.object({
+  id, label: name, x: z.number().min(-20000).max(20000), y: z.number().min(-20000).max(20000),
+  shape: z.enum(['step', 'decision', 'start']),
+  resource: resource.optional(),
+  notes: z.string().max(2000).optional(),
+  color: colorToken,
+  status: z.string().max(40).optional(),
+  width: z.number().min(120).max(640).optional(),
+  height: z.number().min(64).max(480).optional(),
+  links: z.array(externalLink).max(16).optional(),
+});
+const edge = z.object({
+  id, from: id, to: id, label: z.string().max(100),
+  style: edgeStyle.optional(),
+  color: colorToken,
+});
+const stage = z.object({
+  id, name,
+  color: colorToken,
+  description: z.string().max(300).optional(),
+});
+const shot = z.object({
+  id, name, notes: text,
+  taskId: id.optional(),
+  statuses: z.record(status),
+  duration: z.string().max(40).optional(),
+  frames: z.string().max(40).optional(),
+  version: z.string().max(32).optional(),
+  mediaUrl: mediaUrl.optional(),
+  refUrl: mediaUrl.optional(),
+  links: z.array(externalLink).max(16).optional(),
+  resource: resource.optional(),
+});
+const sequence = z.object({
+  id, name, shots: z.array(shot).max(150),
+  summary: z.string().max(500).optional(),
+  links: z.array(externalLink).max(16).optional(),
+  resource: resource.optional(),
+});
+const customRelationEdge = z.object({
+  id,
+  from: z.string().min(1).max(220),
+  to: z.string().min(1).max(220),
+  label: z.string().max(80).default(''),
+  style: edgeStyle.optional(),
+});
+const boardNode = z.object({
+  id,
+  title: z.string().trim().min(1).max(140),
+  body: z.string().max(4000).optional(),
+  cardKind: z.enum(['entity', 'note', 'media', 'link']).default('note'),
+  x: z.number().min(-20000).max(20000),
+  y: z.number().min(-20000).max(20000),
+  width: z.number().min(160).max(900).default(260),
+  height: z.number().min(80).max(900).default(150),
+  color: colorToken,
+  status: z.string().max(40).optional(),
+  resource: resource.optional(),
+  links: z.array(externalLink).max(16).optional(),
+});
+const boardFrame = z.object({
+  id,
+  title: z.string().trim().min(1).max(120),
+  x: z.number().min(-20000).max(20000),
+  y: z.number().min(-20000).max(20000),
+  width: z.number().min(200).max(4000).default(520),
+  height: z.number().min(160).max(4000).default(360),
+  color: colorToken,
+});
 const graph = z.discriminatedUnion('kind', [
   z.object({ id, title: name, kind: z.literal('flow'), nodes: z.array(node).max(300), edges: z.array(edge).max(700) }),
   z.object({ id, title: name, kind: z.literal('star'), stages: z.array(stage).max(24), sequences: z.array(sequence).max(80) }),
-  z.object({ id, title: name, kind: z.literal('connections') }),
+  z.object({
+    id, title: name, kind: z.literal('connections'),
+    pinned: z.record(z.string().max(220), z.object({ x: z.number().min(-20000).max(20000), y: z.number().min(-20000).max(20000) })).optional(),
+    customEdges: z.array(customRelationEdge).max(300).optional(),
+    hiddenGroups: z.array(z.string().max(60)).max(20).optional(),
+  }),
+  z.object({
+    id, title: name, kind: z.literal('board'),
+    nodes: z.array(boardNode).max(200).default([]),
+    edges: z.array(edge).max(400).default([]),
+    frames: z.array(boardFrame).max(50).default([]),
+  }),
 ]);
 
 export const reportSnapshot = z.object({
@@ -161,10 +251,17 @@ export function validateWorkspace(data: WorkData): string | undefined {
       const ids = new Set(item.nodes.map((node) => node.id));
       if (ids.size !== item.nodes.length || !unique(item.edges.map((edge) => edge.id)) || item.edges.some((edge) => !ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to)) return 'Flowchart links need two existing nodes.';
     }
+    if (item.kind === 'board') {
+      const ids = new Set(item.nodes.map((node) => node.id));
+      if (ids.size !== item.nodes.length || !unique(item.frames.map((frame) => frame.id)) || !unique(item.edges.map((edge) => edge.id)) || item.edges.some((edge) => !ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to)) return 'Spatial board links need two existing cards and unique IDs.';
+    }
     if (item.kind === 'star') {
       const stages = new Set(item.stages.map((stage) => stage.id));
       const shots = item.sequences.flatMap((sequence) => sequence.shots);
       if (stages.size !== item.stages.length || !unique(item.sequences.map((item) => item.id)) || !unique(shots.map((item) => item.id)) || shots.some((shot) => Object.keys(shot.statuses).some((key) => !stages.has(key)))) return 'Star Chart references must match existing stages and shots.';
+    }
+    if (item.kind === 'connections' && item.customEdges) {
+      if (!unique(item.customEdges.map((edge) => edge.id)) || item.customEdges.some((edge) => edge.from === edge.to)) return 'Connection edges must be unique and link two different items.';
     }
   }
 }
