@@ -39,6 +39,7 @@ type WorkspacePeerEntry = {
   updatedAt: string;
 };
 const workspaceRooms = new Map<string, Map<Socket, WorkspacePeerEntry>>();
+const socketWorkspaceRooms = new WeakMap<Socket, Set<string>>();
 
 const roomPeers = (projectId: string) => {
   const room = workspaceRooms.get(projectId);
@@ -61,12 +62,19 @@ const leaveWorkspaceRoom = (socket: Socket, projectId: string) => {
   const room = workspaceRooms.get(projectId);
   if (!room || !room.has(socket)) return;
   room.delete(socket);
+  const joined = socketWorkspaceRooms.get(socket);
+  if (joined) {
+    joined.delete(projectId);
+    if (joined.size === 0) socketWorkspaceRooms.delete(socket);
+  }
   if (room.size === 0) workspaceRooms.delete(projectId);
   else broadcastWorkspaceRoom(projectId, 'workspace.presence.state', { projectId, peers: roomPeers(projectId) });
 };
 
 const leaveAllWorkspaceRooms = (socket: Socket) => {
-  for (const projectId of [...workspaceRooms.keys()]) {
+  const joined = socketWorkspaceRooms.get(socket);
+  if (!joined || joined.size === 0) return;
+  for (const projectId of [...joined]) {
     leaveWorkspaceRoom(socket, projectId);
   }
 };
@@ -190,13 +198,14 @@ const conversationRecipients = async (conversationId: string, exclude?: string) 
   return members.map((member) => member.username);
 };
 
+type ParsedClientEvent = { event?: string; clientEventId?: string; payload?: Record<string, unknown> };
+
 const handleClientEvent = async (
   socket: Socket,
   user: AuthUser,
-  raw: string,
+  parsed: ParsedClientEvent,
   send: (event: string, payload: Record<string, unknown>, meta?: RealtimeEventMeta) => void
 ) => {
-  const parsed = JSON.parse(raw) as { event?: string; clientEventId?: string; payload?: Record<string, unknown> };
   if (parsed.event === 'chat.resume') {
     const afterSequence = typeof parsed.payload?.afterSequence === 'number' ? parsed.payload.afterSequence : 0;
     const replayed = replayRealtimeEvents(user.username, afterSequence, send);
@@ -213,6 +222,12 @@ const handleClientEvent = async (
       room = new Map();
       workspaceRooms.set(projectId, room);
     }
+    let joined = socketWorkspaceRooms.get(socket);
+    if (!joined) {
+      joined = new Set();
+      socketWorkspaceRooms.set(socket, joined);
+    }
+    joined.add(projectId);
     const entry: WorkspacePeerEntry = {
       username: user.username,
       role,
@@ -386,13 +401,13 @@ export const attachRealtimeWebSocket = (server: Server) => {
           return;
         }
         if (!text) return;
-        let eventName = '';
+        let parsed: ParsedClientEvent;
         try {
-          const preview = JSON.parse(text) as { event?: unknown };
-          if (typeof preview.event === 'string') eventName = preview.event;
+          parsed = JSON.parse(text) as ParsedClientEvent;
         } catch {
-          eventName = '';
+          return;
         }
+        const eventName = typeof parsed.event === 'string' ? parsed.event : '';
         if (eventName === 'workspace.presence') {
           presenceCount += 1;
           if (presenceCount > WS_PRESENCE_MAX_PER_WINDOW) return;
@@ -405,7 +420,7 @@ export const attachRealtimeWebSocket = (server: Server) => {
             return;
           }
         }
-        void handleClientEvent(socket, user, text, (event, payload, meta) => {
+        void handleClientEvent(socket, user, parsed, (event, payload, meta) => {
           writeFrame(socket, { event, payload, ...(meta ? { meta } : {}) });
         }).catch(() => undefined);
       });

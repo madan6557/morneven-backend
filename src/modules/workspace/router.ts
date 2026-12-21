@@ -235,8 +235,8 @@ function pageSummary(doc: Layout): string {
   }
   return '';
 }
-async function resources(user: AuthUser, own: ProjectWorkspace, data: WorkData, includeChoices = false) {
-  const refs = references(data);
+async function resources(user: AuthUser, own: ProjectWorkspace, data: WorkData, includeChoices = false, extraRefs: Resource[] = []) {
+  const refs = extraRefs.length ? [...references(data), ...extraRefs] : references(data);
   const keys = new Set(refs.map(resourceKey));
   const refProjects = [...new Set(refs.flatMap((ref) => ref.kind === 'content' ? [] : [ref.projectId]))];
   const memberships = await teamIds(user);
@@ -331,9 +331,7 @@ async function resources(user: AuthUser, own: ProjectWorkspace, data: WorkData, 
   return result;
 }
 
-async function visibleData(row: ProjectWorkspace, user: AuthUser, data: WorkData) {
-  if (!references(data).length) return data;
-  const known = new Set((await resources(user, row, data)).map((entry) => resourceKey(entry.reference)));
+function filterVisibleData(data: WorkData, known: Set<string>): WorkData {
   const allowed = (ref: Resource) => known.has(resourceKey(ref));
   return {
     ...data,
@@ -364,16 +362,31 @@ async function visibleData(row: ProjectWorkspace, user: AuthUser, data: WorkData
   };
 }
 
+async function visibleData(row: ProjectWorkspace, user: AuthUser, data: WorkData) {
+  if (!references(data).length) return data;
+  const known = new Set((await resources(user, row, data)).map((entry) => resourceKey(entry.reference)));
+  return filterVisibleData(data, known);
+}
+
 function preserveHiddenReferences(next: WorkData, previous: WorkData, available: WorkData): WorkData {
-  const findRecord = (data: WorkData, dbId: string, rowId: string) =>
-    data.databases.find((db) => db.id === dbId)?.records.find((row) => row.id === rowId);
+  const indexRecords = (data: WorkData) => {
+    const map = new Map<string, WorkData['databases'][number]['records'][number]>();
+    for (const db of data.databases) {
+      for (const row of db.records) map.set(`${db.id}:${row.id}`, row);
+    }
+    return map;
+  };
+  const prevRecords = indexRecords(previous);
+  const availRecords = indexRecords(available);
+  const prevDiagrams = new Map(previous.diagrams.map((item) => [item.id, item]));
+  const availDiagrams = new Map(available.diagrams.map((item) => [item.id, item]));
   return {
     ...next,
     databases: next.databases.map((db) => ({
       ...db,
       records: db.records.map((record) => {
-        const old = findRecord(previous, db.id, record.id);
-        const visible = findRecord(available, db.id, record.id);
+        const old = prevRecords.get(`${db.id}:${record.id}`);
+        const visible = availRecords.get(`${db.id}:${record.id}`);
         const cells = { ...record.cells };
         for (const field of db.fields) {
           if (field.kind !== 'relation') continue;
@@ -390,34 +403,42 @@ function preserveHiddenReferences(next: WorkData, previous: WorkData, available:
       }),
     })),
     diagrams: next.diagrams.map((diagram) => {
-      const original = previous.diagrams.find((item) => item.id === diagram.id);
-      const visible = available.diagrams.find((item) => item.id === diagram.id);
+      const original = prevDiagrams.get(diagram.id);
+      const visible = availDiagrams.get(diagram.id);
       if (diagram.kind === 'flow' && original?.kind === 'flow' && visible?.kind === 'flow') {
+        const origNodes = new Map(original.nodes.map((item) => [item.id, item.resource]));
+        const visNodes = new Map(visible.nodes.map((item) => [item.id, item.resource]));
         return { ...diagram, nodes: diagram.nodes.map((node) => {
-          const prior = original.nodes.find((item) => item.id === node.id)?.resource;
-          return !node.resource && prior && !visible.nodes.find((item) => item.id === node.id)?.resource
+          const prior = origNodes.get(node.id);
+          return !node.resource && prior && !visNodes.get(node.id)
             ? { ...node, resource: prior } : node;
         }) };
       }
       if (diagram.kind === 'board' && original?.kind === 'board' && visible?.kind === 'board') {
+        const origNodes = new Map(original.nodes.map((item) => [item.id, item.resource]));
+        const visNodes = new Map(visible.nodes.map((item) => [item.id, item.resource]));
         return { ...diagram, nodes: diagram.nodes.map((node) => {
-          const prior = original.nodes.find((item) => item.id === node.id)?.resource;
-          return !node.resource && prior && !visible.nodes.find((item) => item.id === node.id)?.resource
+          const prior = origNodes.get(node.id);
+          return !node.resource && prior && !visNodes.get(node.id)
             ? { ...node, resource: prior } : node;
         }) };
       }
       if (diagram.kind === 'star' && original?.kind === 'star' && visible?.kind === 'star') {
+        const origSeqs = new Map(original.sequences.map((item) => [item.id, item]));
+        const visSeqs = new Map(visible.sequences.map((item) => [item.id, item]));
         return {
           ...diagram,
           sequences: diagram.sequences.map((seq) => {
-            const origSeq = original.sequences.find((item) => item.id === seq.id);
-            const visSeq = visible.sequences.find((item) => item.id === seq.id);
+            const origSeq = origSeqs.get(seq.id);
+            const visSeq = visSeqs.get(seq.id);
+            const origShots = new Map(origSeq?.shots.map((item) => [item.id, item.resource]) ?? []);
+            const visShots = new Map(visSeq?.shots.map((item) => [item.id, item.resource]) ?? []);
             return {
               ...seq,
               resource: !seq.resource && origSeq?.resource && !visSeq?.resource ? origSeq.resource : seq.resource,
               shots: seq.shots.map((shot) => {
-                const prior = origSeq?.shots.find((item) => item.id === shot.id)?.resource;
-                return !shot.resource && prior && !visSeq?.shots.find((item) => item.id === shot.id)?.resource
+                const prior = origShots.get(shot.id);
+                return !shot.resource && prior && !visShots.get(shot.id)
                   ? { ...shot, resource: prior } : shot;
               }),
             };
@@ -475,7 +496,12 @@ workspaceRouter.put('/projects/:projectId', route(async (req, res, user) => {
   const input = z.object({ revision: version, data: workspaceData }).parse(req.body);
   const prev = values(row);
   const previousItems = new Map(prev.tasks.map((task) => [task.id, task]));
-  const data = await visibleData(row, user, input.data);
+  const prevRefs = references(prev);
+  const hasAnyRefs = prevRefs.length > 0 || references(input.data).length > 0;
+  const knownKeys = hasAnyRefs
+    ? new Set((await resources(user, row, input.data, false, prevRefs)).map((entry) => resourceKey(entry.reference)))
+    : new Set<string>();
+  const data = filterVisibleData(input.data, knownKeys);
   const previousReports = new Map(prev.reports.map((report) => [report.id, report]));
   data.reports = data.reports.flatMap((report) => {
     const saved = previousReports.get(report.id);
@@ -492,7 +518,7 @@ workspaceRouter.put('/projects/:projectId', route(async (req, res, user) => {
     ...task,
     completedOn: task.status === 'done' ? previousItems.get(task.id)?.completedOn || today : '',
   }));
-  const previousVisible = await visibleData(row, user, prev);
+  const previousVisible = filterVisibleData(prev, knownKeys);
   const persisted = preserveHiddenReferences(data, prev, previousVisible);
   const revision = await save(row, user, input.revision, persisted, 'Workspace updated');
   void broadcastWorkspaceUpdated(row.projectId, revision, user.username, 'workspace.save').catch(() => undefined);
