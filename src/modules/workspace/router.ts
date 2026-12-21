@@ -3,6 +3,7 @@ import { Prisma, type ProjectWorkspace } from '@prisma/client';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma.js';
+import { ensureProjectDriveFolder, extractProjectDriveMeta, isGoogleDriveConfigured } from '../../config/google-drive.js';
 import { auth, canWriteGallery, canWriteLore, canWriteNews, canWriteProjects } from '../../middleware/auth.js';
 import { AuthorshipError, verifiedInteraction } from '../content-authorship/service.js';
 import { emitToUsers } from '../../realtime/events.js';
@@ -471,18 +472,78 @@ workspaceRouter.get('/projects/:projectId/published', route(async (req, res) => 
 }));
 workspaceRouter.get('/projects/:projectId', route(async (req, res, user) => {
   const projectId = slugId.parse(req.params.projectId);
-  const project = await prisma.project.findUnique({ where: { id: projectId }, select: { title: true, workspace: true } });
+  const project = await prisma.project.findUnique({ where: { id: projectId }, select: { title: true, meta: true, workspace: true } });
   if (!project) throw new WorkspaceError(404, 'Project not found.');
-  if (!project.workspace) return ok(res, { title: project.title, canActivate: user.role !== 'guest' && canWriteProjects(user), workspace: null });
+  const driveFolder = extractProjectDriveMeta(project.meta);
+  const driveAutoProvisionAvailable = isGoogleDriveConfigured();
+  if (!project.workspace) {
+    return ok(res, {
+      title: project.title,
+      canActivate: user.role !== 'guest' && canWriteProjects(user),
+      driveFolder,
+      driveAutoProvisionAvailable,
+      workspace: null,
+    });
+  }
   const row = project.workspace;
   const role = await roleFor(row, user);
-  if (!role) return ok(res, { title: project.title, canActivate: false, workspace: null });
+  if (!role) {
+    return ok(res, {
+      title: project.title,
+      canActivate: false,
+      driveFolder,
+      driveAutoProvisionAvailable,
+      workspace: null,
+    });
+  }
 
-  return ok(res, { title: project.title, canActivate: false, workspace: {
-    role, revision: row.revision, data: await visibleData(row, user, values(row)),
-    people: role === 'owner' ? row.people : [], teams: role === 'owner' ? row.teams : [],
-    published: list<Publication>(row.published).map(({ id, kind, title, publishedAt }) => ({ id, kind, title, publishedAt })),
-  } });
+  return ok(res, {
+    title: project.title,
+    canActivate: false,
+    driveFolder,
+    driveAutoProvisionAvailable,
+    workspace: {
+      role, revision: row.revision, data: await visibleData(row, user, values(row)),
+      people: role === 'owner' ? row.people : [], teams: role === 'owner' ? row.teams : [],
+      published: list<Publication>(row.published).map(({ id, kind, title, publishedAt }) => ({ id, kind, title, publishedAt })),
+    },
+  });
+}));
+workspaceRouter.post('/projects/:projectId/drive-folder', route(async (req, res, user) => {
+  const projectId = slugId.parse(req.params.projectId);
+  const project = await prisma.project.findUnique({ where: { id: projectId }, select: { id: true, title: true, meta: true, workspace: true } });
+  if (!project) throw new WorkspaceError(404, 'Project not found.');
+  const canProjectWrite = user.role !== 'guest' && canWriteProjects(user);
+  const wsRole = project.workspace ? await roleFor(project.workspace, user) : null;
+  if (!canProjectWrite && wsRole !== 'owner' && wsRole !== 'editor') {
+    throw new WorkspaceError(403, 'Editor access is required to link a Drive folder.');
+  }
+  const existing = extractProjectDriveMeta(project.meta);
+  if (existing) {
+    return ok(res, { driveFolder: existing, created: false });
+  }
+  if (!isGoogleDriveConfigured()) {
+    throw new WorkspaceError(503, 'Google Drive Service Account is not configured on the backend.');
+  }
+  const ensured = await ensureProjectDriveFolder(project.title);
+  if (!ensured) {
+    throw new WorkspaceError(502, 'Unable to create or access the Google Drive project folder.');
+  }
+  const driveFolder = {
+    folderId: ensured.folderId,
+    folderName: ensured.folderName,
+    url: ensured.url,
+    provider: 'google-drive' as const,
+    linkedAt: new Date().toISOString(),
+  };
+  const existingMeta = project.meta && typeof project.meta === 'object' && !Array.isArray(project.meta)
+    ? project.meta as Record<string, unknown>
+    : {};
+  await prisma.project.update({
+    where: { id: project.id },
+    data: { meta: { ...existingMeta, drive: driveFolder } as Prisma.InputJsonObject },
+  });
+  return ok(res, { driveFolder, created: ensured.created });
 }));
 workspaceRouter.post('/projects/:projectId', route(async (req, res, user) => {
   if (user.role === 'guest' || !canWriteProjects(user)) throw new WorkspaceError(403, 'Project authors can activate workspaces.');

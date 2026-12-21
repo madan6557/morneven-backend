@@ -13,6 +13,7 @@ import { writeAudit } from '../../utils/audit.js';
 import { normalizeProjectMeta } from '../../utils/lore-contract.js';
 import { cleanupUnreferencedStoragePaths, collectProjectStoragePathSet, diffStoragePaths } from '../../utils/storage-cleanup.js';
 import { appendSyncChange } from '../sync/service.js';
+import { ensureProjectDriveFolder, isGoogleDriveConfigured } from '../../config/google-drive.js';
 
 export const projectsRouter = Router();
 
@@ -165,7 +166,31 @@ projectsRouter.post('/', auth, allow(canWriteProjects), validateBody(projectSche
     await writeAudit(tx, { actor: req.user!.username, action: 'project.create', entity: 'Project', entityId: project.id });
     return project;
   });
-  return res.status(201).json({ success: true, data: serializeProject(created) });
+  let result = created;
+  if (isGoogleDriveConfigured()) {
+    const folder = await ensureProjectDriveFolder(created.title);
+    if (folder) {
+      const existingMeta = created.meta && typeof created.meta === 'object' && !Array.isArray(created.meta)
+        ? created.meta as Record<string, unknown>
+        : {};
+      const nextMeta = {
+        ...existingMeta,
+        drive: {
+          folderId: folder.folderId,
+          folderName: folder.folderName,
+          url: folder.url,
+          provider: 'google-drive',
+          linkedAt: new Date().toISOString(),
+        },
+      } as Prisma.InputJsonObject;
+      result = await prisma.project.update({
+        where: { id: created.id },
+        data: { meta: nextMeta },
+        include: { patches: true },
+      });
+    }
+  }
+  return res.status(201).json({ success: true, data: serializeProject(result) });
 });
 
 projectsRouter.put('/:id', auth, allow(canWriteProjects), validateBody(projectUpdateSchema), async (req, res) => {
