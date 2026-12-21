@@ -4018,29 +4018,42 @@ const applyDefaultIdentityFiles = async (
   return { updatedPaths, skippedPaths };
 };
 
+const RUNTIME_FILE_READ_CONCURRENCY = 12;
+
+const mapWithConcurrency = async <T, R>(
+  items: T[],
+  concurrency: number,
+  mapper: (item: T, index: number) => Promise<R>
+): Promise<R[]> => {
+  if (items.length === 0) return [];
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(Math.max(1, concurrency), items.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (nextIndex < items.length) {
+        const currentIndex = nextIndex++;
+        results[currentIndex] = await mapper(items[currentIndex], currentIndex);
+      }
+    })
+  );
+  return results;
+};
+
 const loadRuntimeIdentityFiles = async (
   identity: IdentityWithFiles,
   config: Prisma.JsonValue | Record<string, unknown> | null | undefined
 ) => {
-  const files: Array<{
-    id: string;
-    path: string;
-    kind: string;
-    contentType: string;
-    objectPath: string;
-    size: number;
-    updatedAt: string;
-    content: string;
-  }> = [];
+  const sorted = [...identity.files].sort((left, right) => left.path.localeCompare(right.path));
   let hasAgentsFile = false;
 
-  for (const file of identity.files.sort((left, right) => left.path.localeCompare(right.path))) {
+  const files = await mapWithConcurrency(sorted, RUNTIME_FILE_READ_CONCURRENCY, async (file) => {
     const workspacePath = file.path;
     const storedContent = await readIdentityFileContent(file);
     const runtimeContent = toRuntimeWorkspaceContent(workspacePath, storedContent, config);
     if (isAgentsWorkspacePath(workspacePath)) hasAgentsFile = true;
 
-    files.push({
+    return {
       id: file.id,
       path: workspacePath,
       kind: file.kind,
@@ -4049,8 +4062,8 @@ const loadRuntimeIdentityFiles = async (
       size: Buffer.byteLength(runtimeContent, 'utf8'),
       updatedAt: file.updatedAt.toISOString(),
       content: runtimeContent
-    });
-  }
+    };
+  });
 
   if (!hasAgentsFile && (getGeneralInformation(config) || getGlobalRules(config))) {
     const content = injectRuntimeGeneralConfig(`# ${identity.name} Agent\n\nUse the active Morneven personality workspace.`, config);
@@ -4070,20 +4083,17 @@ const loadRuntimeIdentityFiles = async (
 };
 
 const loadIdentityFiles = async (identity: IdentityWithFiles) => {
-  const files = [];
-  for (const file of identity.files.sort((left, right) => left.path.localeCompare(right.path))) {
-    files.push({
-      id: file.id,
-      path: file.path,
-      kind: file.kind,
-      contentType: file.contentType,
-      objectPath: file.objectPath,
-      size: file.size,
-      updatedAt: file.updatedAt.toISOString(),
-      content: await readIdentityFileContent(file)
-    });
-  }
-  return files;
+  const sorted = [...identity.files].sort((left, right) => left.path.localeCompare(right.path));
+  return mapWithConcurrency(sorted, RUNTIME_FILE_READ_CONCURRENCY, async (file) => ({
+    id: file.id,
+    path: file.path,
+    kind: file.kind,
+    contentType: file.contentType,
+    objectPath: file.objectPath,
+    size: file.size,
+    updatedAt: file.updatedAt.toISOString(),
+    content: await readIdentityFileContent(file)
+  }));
 };
 
 const buildRuntimeBundle = async () => {
