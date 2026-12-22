@@ -113,3 +113,16 @@ test('older chat histories get deterministic cursors without renumbering valid r
   assert.equal(messages[0].serverSequence, 0);
   assert.deepEqual(prepareMigrationDatasetForRestore(prepared), prepared);
 });
+
+
+test('backup covers every Prisma model and preserves legacy compatibility', async () => {
+  const { assertMigrationTableCoverage, MIGRATION_TABLES, prepareMigrationDatasetForRestore } = await import('./data-contract.js');
+  assert.doesNotThrow(assertMigrationTableCoverage);
+  const added = ['memberBotRuntimePairings', 'memberBotApiTokens', 'memberBotApiActions', 'memberBotConnections', 'memberBotRuns', 'memberBotActions', 'syncChanges'];
+  const legacy = Object.fromEntries(MIGRATION_TABLES.filter(t => !added.includes(t.key)).map(t => [t.key, []]));
+  const restored = prepareMigrationDatasetForRestore(legacy);
+  for (const key of added) assert.deepEqual((restored as any)[key], []);
+  const removed = MIGRATION_TABLES.pop()!;
+  try { assert.throws(assertMigrationTableCoverage, /coverage incomplete/); }
+  finally { MIGRATION_TABLES.push(removed); }
+});

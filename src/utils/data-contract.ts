@@ -86,6 +86,13 @@ export type ExportSnapshot = {
 };
 
 export type MigrationDataset = {
+  syncChanges: Array<Omit<Awaited<ReturnType<typeof prisma.syncChange.findMany>>[number], 'sequence'> & { sequence: string }>;
+  memberBotActions: Awaited<ReturnType<typeof prisma.memberBotAction.findMany>>;
+  memberBotRuns: Awaited<ReturnType<typeof prisma.memberBotRun.findMany>>;
+  memberBotConnections: Awaited<ReturnType<typeof prisma.memberBotConnection.findMany>>;
+  memberBotApiActions: Awaited<ReturnType<typeof prisma.memberBotApiAction.findMany>>;
+  memberBotApiTokens: Awaited<ReturnType<typeof prisma.memberBotApiToken.findMany>>;
+  memberBotRuntimePairings: Awaited<ReturnType<typeof prisma.memberBotRuntimePairing.findMany>>;
   users: Awaited<ReturnType<typeof prisma.user.findMany>>;
   memberBots: Awaited<ReturnType<typeof prisma.memberBot.findMany>>;
   passwordResetRequests: any[];
@@ -171,6 +178,13 @@ type MigrationTableKey = keyof MigrationDataset;
 // These tables were added after older backups were produced. A missing table
 // means that the older backup had no data for that feature.
 const LEGACY_EMPTY_TABLE_KEYS = new Set<MigrationTableKey>([
+  'memberBotRuntimePairings',
+  'memberBotApiTokens',
+  'memberBotApiActions',
+  'memberBotConnections',
+  'memberBotRuns',
+  'memberBotActions',
+  'syncChanges',
   'memberBots',
   'botManagerProviderAccounts',
   'scheduledTasks',
@@ -195,6 +209,13 @@ type MigrationTableContract = {
 export const MIGRATION_TABLES: MigrationTableContract[] = [
   { key: 'users', sqlTable: 'User', findMany: () => prisma.user.findMany(), count: () => prisma.user.count(), deleteMany: (tx) => tx.user.deleteMany(), createMany: (tx, rows) => tx.user.createMany({ data: rows }) },
   { key: 'memberBots', sqlTable: 'MemberBot', findMany: () => prisma.memberBot.findMany(), count: () => prisma.memberBot.count(), deleteMany: (tx) => tx.memberBot.deleteMany(), createMany: (tx, rows) => tx.memberBot.createMany({ data: rows }) },
+  { key: 'memberBotRuntimePairings', sqlTable: 'MemberBotRuntimePairing', findMany: () => prisma.memberBotRuntimePairing.findMany(), count: () => prisma.memberBotRuntimePairing.count(), deleteMany: (tx) => tx.memberBotRuntimePairing.deleteMany(), createMany: (tx, rows) => tx.memberBotRuntimePairing.createMany({ data: rows }) },
+  { key: 'memberBotApiTokens', sqlTable: 'MemberBotApiToken', findMany: () => prisma.memberBotApiToken.findMany(), count: () => prisma.memberBotApiToken.count(), deleteMany: (tx) => tx.memberBotApiToken.deleteMany(), createMany: (tx, rows) => tx.memberBotApiToken.createMany({ data: rows }) },
+  { key: 'memberBotApiActions', sqlTable: 'MemberBotApiAction', findMany: () => prisma.memberBotApiAction.findMany(), count: () => prisma.memberBotApiAction.count(), deleteMany: (tx) => tx.memberBotApiAction.deleteMany(), createMany: (tx, rows) => tx.memberBotApiAction.createMany({ data: rows }) },
+  { key: 'memberBotConnections', sqlTable: 'MemberBotConnection', findMany: () => prisma.memberBotConnection.findMany(), count: () => prisma.memberBotConnection.count(), deleteMany: (tx) => tx.memberBotConnection.deleteMany(), createMany: (tx, rows) => tx.memberBotConnection.createMany({ data: rows }) },
+  { key: 'memberBotRuns', sqlTable: 'MemberBotRun', findMany: () => prisma.memberBotRun.findMany(), count: () => prisma.memberBotRun.count(), deleteMany: (tx) => tx.memberBotRun.deleteMany(), createMany: (tx, rows) => tx.memberBotRun.createMany({ data: rows }) },
+  { key: 'memberBotActions', sqlTable: 'MemberBotAction', findMany: () => prisma.memberBotAction.findMany(), count: () => prisma.memberBotAction.count(), deleteMany: (tx) => tx.memberBotAction.deleteMany(), createMany: (tx, rows) => tx.memberBotAction.createMany({ data: rows }) },
+  { key: 'syncChanges', sqlTable: 'SyncChange', findMany: () => prisma.syncChange.findMany().then(rows => rows.map(row => ({ ...row, sequence: row.sequence.toString() }))), count: () => prisma.syncChange.count(), deleteMany: (tx) => tx.syncChange.deleteMany(), createMany: (tx, rows) => tx.syncChange.createMany({ data: rows.map(row => ({ ...row, sequence: BigInt(row.sequence) })) }) },
   { key: 'securitySessions', sqlTable: 'SecuritySession', findMany: () => prisma.securitySession.findMany(), count: () => prisma.securitySession.count(), deleteMany: (tx) => tx.securitySession.deleteMany(), createMany: (tx, rows) => tx.securitySession.createMany({ data: rows }) },
   { key: 'siteVisitEvents', sqlTable: 'SiteVisitEvent', findMany: () => prisma.siteVisitEvent.findMany(), count: () => prisma.siteVisitEvent.count(), deleteMany: (tx) => tx.siteVisitEvent.deleteMany(), createMany: (tx, rows) => tx.siteVisitEvent.createMany({ data: rows }) },
   { key: 'passwordResetRequests', sqlTable: 'PasswordResetRequest', findMany: () => passwordResetRequestModel.findMany(), count: () => passwordResetRequestModel.count(), deleteMany: (tx) => (tx as any).passwordResetRequest.deleteMany(), createMany: (tx, rows) => (tx as any).passwordResetRequest.createMany({ data: rows }) },
@@ -531,7 +552,14 @@ export const summarizeMigrationDataset = (dataset: MigrationDataset, assetCount:
   assetCount
 });
 
+export const assertMigrationTableCoverage = () => {
+  const covered = new Set(MIGRATION_TABLES.map(table => table.sqlTable));
+  const missing = Prisma.dmmf.datamodel.models.map(model => model.dbName ?? model.name).filter(name => !covered.has(name));
+  if (missing.length) throw new Error(`Backup table coverage incomplete: ${missing.join(', ')}`);
+};
+
 export const collectMigrationDataset = async (): Promise<MigrationDataset> => {
+  assertMigrationTableCoverage();
   const entries = await Promise.all(
     MIGRATION_TABLES.map(async (table) => [table.key, await table.findMany()] as const)
   );
@@ -581,6 +609,7 @@ export const importMigrationDataset = async (rawDataset: Partial<MigrationDatase
       const rows = dataset[table.key] as any[];
       inserted[table.key] = rows.length ? (await table.createMany(tx, rows)).count : 0;
     }
+    await tx.$queryRawUnsafe(`SELECT setval(pg_get_serial_sequence('"SyncChange"', 'sequence'), COALESCE((SELECT MAX(sequence) FROM "SyncChange"), 1), EXISTS (SELECT 1 FROM "SyncChange"))`);
     return inserted;
   });
 };
@@ -644,6 +673,7 @@ export const buildDatabaseSqlDump = (dataset: MigrationDataset) => {
     ...MIGRATION_TABLES.map((table) =>
       sqlInsertBlock(table.sqlTable, dataset[table.key] as Array<Record<string, unknown>>)
     ),
+    `SELECT setval(pg_get_serial_sequence('"SyncChange"', 'sequence'), COALESCE((SELECT MAX(sequence) FROM "SyncChange"), 1), EXISTS (SELECT 1 FROM "SyncChange"));`,
     'COMMIT;',
     ''
   ].join('\n\n');
