@@ -15,10 +15,60 @@ if (!globalThis.crypto) {
 
 let storageClient: Storage | null = null;
 let s3Client: S3Client | null = null;
+let archiveS3Client: S3Client | null = null;
+
+const ARCHIVE_OBJECT_PREFIXES = [
+  'backups/',
+  'bot-manager/backups/',
+  'exports/',
+  'migrations/',
+  'tmp/'
+] as const;
+
+const BOT_WORKSPACE_PREFIX = 'bot-manager/workspace/';
+
+export type StorageTarget = 'local' | 'gcs' | 's3' | 'archive-s3';
+
+export const isArchiveObjectPath = (objectPath: string): boolean => {
+  const normalized = objectPath.trim().toLowerCase().replace(/^\/+/, '');
+  return ARCHIVE_OBJECT_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+};
+
+export const isBotWorkspaceObjectPath = (objectPath: string): boolean => {
+  const normalized = objectPath.trim().toLowerCase().replace(/^\/+/, '');
+  return normalized.startsWith(BOT_WORKSPACE_PREFIX);
+};
+
+export const hasArchiveS3Config = (): boolean =>
+  Boolean(env.archiveS3BucketName && env.archiveS3AccessKeyId && env.archiveS3SecretAccessKey);
+
+export const resolveStorageTarget = (objectPath: string): StorageTarget => {
+  if (isArchiveObjectPath(objectPath) && hasArchiveS3Config()) {
+    return 'archive-s3';
+  }
+  if (isBotWorkspaceObjectPath(objectPath)) {
+    return 'local';
+  }
+  return env.storageDriver;
+};
 
 // The home server uses local files. Load cloud SDKs only on the selected driver's first I/O.
-const getS3 = async () => {
+const getS3 = async (target: 's3' | 'archive-s3' = 's3') => {
   const sdk = await import('@aws-sdk/client-s3');
+  if (target === 'archive-s3') {
+    if (!archiveS3Client) {
+      archiveS3Client = new sdk.S3Client({
+        region: env.archiveS3Region ?? 'auto',
+        endpoint: env.archiveS3Endpoint,
+        forcePathStyle: env.archiveS3ForcePathStyle,
+        credentials:
+          env.archiveS3AccessKeyId && env.archiveS3SecretAccessKey
+            ? { accessKeyId: env.archiveS3AccessKeyId, secretAccessKey: env.archiveS3SecretAccessKey }
+            : undefined
+      });
+    }
+    return { client: archiveS3Client, sdk };
+  }
   if (!s3Client) {
     s3Client = new sdk.S3Client({
       region: env.s3Region ?? 'auto',
@@ -76,7 +126,13 @@ const getStorageBucket = async () => {
   return storageClient.bucket(env.gcsBucketName);
 };
 
-const getS3BucketName = () => {
+const getS3BucketName = (target: 's3' | 'archive-s3' = 's3') => {
+  if (target === 'archive-s3') {
+    if (!env.archiveS3BucketName) {
+      throw new Error('ARCHIVE_S3_BUCKET_NAME is required when routing archive objects to S3');
+    }
+    return env.archiveS3BucketName;
+  }
   if (!env.s3BucketName) {
     throw new Error('S3_BUCKET_NAME is required when STORAGE_DRIVER=s3');
   }
@@ -115,7 +171,8 @@ const localStorageFilePath = (objectPath: string) => {
 
 export const saveFileToStorage = async (input: SaveFileInput): Promise<SaveFileResult> => {
   validateStorageObjectPath(input.objectPath);
-  if (env.storageDriver === 'local') {
+  const target = resolveStorageTarget(input.objectPath);
+  if (target === 'local') {
     const fullPath = localStorageFilePath(input.objectPath);
     await mkdir(path.dirname(fullPath), { recursive: true });
     await writeFile(fullPath, input.buffer);
@@ -127,9 +184,9 @@ export const saveFileToStorage = async (input: SaveFileInput): Promise<SaveFileR
     };
   }
 
-  if (env.storageDriver === 's3') {
-    const bucketName = getS3BucketName();
-    const { client, sdk } = await getS3();
+  if (target === 's3' || target === 'archive-s3') {
+    const bucketName = getS3BucketName(target);
+    const { client, sdk } = await getS3(target);
     await client.send(
       new sdk.PutObjectCommand({
         Bucket: bucketName,
@@ -171,7 +228,8 @@ const streamToBuffer = async (stream: Readable): Promise<Buffer> => {
 
 export const readFileWithMetadataFromStorage = async (objectPath: string): Promise<ReadFileFromStorageResult> => {
   validateStorageObjectPath(objectPath);
-  if (env.storageDriver === 'local') {
+  const target = resolveStorageTarget(objectPath);
+  if (target === 'local') {
     const fullPath = localStorageFilePath(objectPath);
     const { readFile } = await import('fs/promises');
     const buffer = await readFile(fullPath);
@@ -181,9 +239,9 @@ export const readFileWithMetadataFromStorage = async (objectPath: string): Promi
     };
   }
 
-  if (env.storageDriver === 's3') {
-    const bucketName = getS3BucketName();
-    const { client, sdk } = await getS3();
+  if (target === 's3' || target === 'archive-s3') {
+    const bucketName = getS3BucketName(target);
+    const { client, sdk } = await getS3(target);
     const response = await client.send(
       new sdk.GetObjectCommand({
         Bucket: bucketName,
@@ -220,7 +278,8 @@ export const readFileFromStorage = async (objectPath: string): Promise<Buffer> =
 
 export const createReadStreamFromStorage = async (objectPath: string): Promise<ReadStreamFromStorageResult> => {
   validateStorageObjectPath(objectPath);
-  if (env.storageDriver === 'local') {
+  const target = resolveStorageTarget(objectPath);
+  if (target === 'local') {
     const fullPath = localStorageFilePath(objectPath);
     const [{ createReadStream }, metadata] = await Promise.all([
       import('fs'),
@@ -232,9 +291,9 @@ export const createReadStreamFromStorage = async (objectPath: string): Promise<R
     };
   }
 
-  if (env.storageDriver === 's3') {
-    const bucketName = getS3BucketName();
-    const { client, sdk } = await getS3();
+  if (target === 's3' || target === 'archive-s3') {
+    const bucketName = getS3BucketName(target);
+    const { client, sdk } = await getS3(target);
     const response = await client.send(
       new sdk.GetObjectCommand({
         Bucket: bucketName,
@@ -277,67 +336,91 @@ const walkLocalStorage = async (rootPath: string, prefix = ''): Promise<StorageO
   return entries.flat();
 };
 
-export const listStorageObjects = async (): Promise<StorageObjectEntry[]> => {
-  if (env.storageDriver === 'local') {
-    try {
-      return await walkLocalStorage(env.localStoragePath);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
-      throw error;
+const listS3BucketObjects = async (target: 's3' | 'archive-s3'): Promise<StorageObjectEntry[]> => {
+  const bucketName = getS3BucketName(target);
+  const { client, sdk } = await getS3(target);
+  const entries: StorageObjectEntry[] = [];
+  let continuationToken: string | undefined;
+
+  do {
+    const response = await client.send(
+      new sdk.ListObjectsV2Command({
+        Bucket: bucketName,
+        ContinuationToken: continuationToken
+      })
+    );
+
+    for (const object of response.Contents ?? []) {
+      if (!object.Key) continue;
+      entries.push({
+        objectPath: object.Key,
+        size: typeof object.Size === 'number' ? object.Size : undefined,
+        lastModified: object.LastModified
+      });
     }
+
+    continuationToken = response.IsTruncated ? response.NextContinuationToken : undefined;
+  } while (continuationToken);
+
+  return entries;
+};
+
+const listLocalObjectsSafe = async (): Promise<StorageObjectEntry[]> => {
+  try {
+    return await walkLocalStorage(env.localStoragePath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw error;
+  }
+};
+
+export const listStorageObjects = async (): Promise<StorageObjectEntry[]> => {
+  const byPath = new Map<string, StorageObjectEntry>();
+  const add = (entries: StorageObjectEntry[]) => {
+    for (const entry of entries) {
+      byPath.set(entry.objectPath, entry);
+    }
+  };
+
+  if (env.storageDriver === 'local') {
+    add(await listLocalObjectsSafe());
+  } else if (env.storageDriver === 's3') {
+    add(await listS3BucketObjects('s3'));
+    add((await listLocalObjectsSafe()).filter((entry) => isBotWorkspaceObjectPath(entry.objectPath)));
+  } else {
+    const bucket = await getStorageBucket();
+    const [files] = await bucket.getFiles();
+    add(
+      files
+        .map((file) => ({
+          objectPath: file.name,
+          size: file.metadata.size ? Number(file.metadata.size) : undefined,
+          lastModified: file.metadata.updated ? new Date(file.metadata.updated) : undefined
+        }))
+        .filter((entry) => Boolean(entry.objectPath))
+    );
+    add((await listLocalObjectsSafe()).filter((entry) => isBotWorkspaceObjectPath(entry.objectPath)));
   }
 
-  if (env.storageDriver === 's3') {
-    const bucketName = getS3BucketName();
-    const { client, sdk } = await getS3();
-    const entries: StorageObjectEntry[] = [];
-    let continuationToken: string | undefined;
-
-    do {
-      const response = await client.send(
-        new sdk.ListObjectsV2Command({
-          Bucket: bucketName,
-          ContinuationToken: continuationToken
-        })
-      );
-
-      for (const object of response.Contents ?? []) {
-        if (!object.Key) continue;
-        entries.push({
-          objectPath: object.Key,
-          size: typeof object.Size === 'number' ? object.Size : undefined,
-          lastModified: object.LastModified
-        });
-      }
-
-      continuationToken = response.IsTruncated ? response.NextContinuationToken : undefined;
-    } while (continuationToken);
-
-    return entries;
+  if (hasArchiveS3Config()) {
+    add((await listS3BucketObjects('archive-s3')).filter((entry) => isArchiveObjectPath(entry.objectPath)));
   }
 
-  const bucket = await getStorageBucket();
-  const [files] = await bucket.getFiles();
-  return files
-    .map((file) => ({
-      objectPath: file.name,
-      size: file.metadata.size ? Number(file.metadata.size) : undefined,
-      lastModified: file.metadata.updated ? new Date(file.metadata.updated) : undefined
-    }))
-    .filter((entry) => Boolean(entry.objectPath));
+  return Array.from(byPath.values());
 };
 
 export const deleteFileFromStorage = async (objectPath: string): Promise<void> => {
   validateStorageObjectPath(objectPath);
-  if (env.storageDriver === 'local') {
+  const target = resolveStorageTarget(objectPath);
+  if (target === 'local') {
     const fullPath = localStorageFilePath(objectPath);
     await rm(fullPath, { force: true });
     return;
   }
 
-  if (env.storageDriver === 's3') {
-    const bucketName = getS3BucketName();
-    const { client, sdk } = await getS3();
+  if (target === 's3' || target === 'archive-s3') {
+    const bucketName = getS3BucketName(target);
+    const { client, sdk } = await getS3(target);
     await client.send(
       new sdk.DeleteObjectCommand({
         Bucket: bucketName,

@@ -29,4 +29,12 @@ test('local storage works without cloud configuration', async (t) => {
   assert.deepEqual((await storage.listStorageObjects()).map((f) => f.objectPath), [objectPath]);
   await storage.deleteFileFromStorage(objectPath);
   assert.deepEqual(await storage.listStorageObjects(), []);
+  assert.equal(storage.isArchiveObjectPath('backups/db.zip'), true);
+  assert.equal(storage.isArchiveObjectPath('exports/report.zip'), true);
+  assert.equal(storage.isArchiveObjectPath('bot-manager/backups/sora.zip'), true);
+  assert.equal(storage.isArchiveObjectPath('uploads/check.txt'), false);
+  assert.equal(storage.isBotWorkspaceObjectPath('bot-manager/workspace/sora/AGENTS.md'), true);
+  assert.equal(storage.isBotWorkspaceObjectPath('gallery/photo.png'), false);
+  assert.equal(storage.resolveStorageTarget('bot-manager/workspace/sora/AGENTS.md'), 'local');
+  assert.equal(storage.resolveStorageTarget('backups/db.zip'), 'local');
 });

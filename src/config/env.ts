@@ -72,6 +72,15 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   S3_FORCE_PATH_STYLE: boolFlag(false),
+  ARCHIVE_S3_BUCKET_NAME: z.string().optional(),
+  ARCHIVE_S3_REGION: z.string().optional(),
+  ARCHIVE_S3_ENDPOINT: z.preprocess((value) => {
+    if (typeof value === 'string' && !value.trim()) return undefined;
+    return value;
+  }, z.string().url().optional()),
+  ARCHIVE_S3_ACCESS_KEY_ID: z.string().optional(),
+  ARCHIVE_S3_SECRET_ACCESS_KEY: z.string().optional(),
+  ARCHIVE_S3_FORCE_PATH_STYLE: boolFlag(false),
   GDRIVE_WORKSPACE_ROOT_URL: z.string().optional(),
   GDRIVE_WORKSPACE_ROOT_ID: z.string().optional(),
   GDRIVE_PROJECTS_FOLDER_ID: z.string().optional(),
@@ -168,6 +177,12 @@ export const env = {
   s3AccessKeyId: parsed.data.S3_ACCESS_KEY_ID,
   s3SecretAccessKey: parsed.data.S3_SECRET_ACCESS_KEY,
   s3ForcePathStyle: parsed.data.S3_FORCE_PATH_STYLE,
+  archiveS3BucketName: parsed.data.ARCHIVE_S3_BUCKET_NAME,
+  archiveS3Region: parsed.data.ARCHIVE_S3_REGION,
+  archiveS3Endpoint: parsed.data.ARCHIVE_S3_ENDPOINT,
+  archiveS3AccessKeyId: parsed.data.ARCHIVE_S3_ACCESS_KEY_ID,
+  archiveS3SecretAccessKey: parsed.data.ARCHIVE_S3_SECRET_ACCESS_KEY,
+  archiveS3ForcePathStyle: parsed.data.ARCHIVE_S3_FORCE_PATH_STYLE,
   gdriveWorkspaceRootUrl: parsed.data.GDRIVE_WORKSPACE_ROOT_URL?.trim() || undefined,
   gdriveWorkspaceRootId: parsed.data.GDRIVE_WORKSPACE_ROOT_ID?.trim() || undefined,
   gdriveProjectsFolderId: parsed.data.GDRIVE_PROJECTS_FOLDER_ID?.trim() || undefined,
