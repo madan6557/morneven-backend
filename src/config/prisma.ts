@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 
 function buildPooledDatabaseUrl(rawUrl: string | undefined): string | undefined {
   if (!rawUrl) return undefined;
@@ -22,18 +22,41 @@ function buildPooledDatabaseUrl(rawUrl: string | undefined): string | undefined 
 
 const pooledUrl = buildPooledDatabaseUrl(process.env.DATABASE_URL);
 
-export const prisma = new PrismaClient(
-  pooledUrl ? { datasources: { db: { url: pooledUrl } } } : undefined
-);
-
-let resetting: Promise<void> | undefined;
+const isClosedConnection = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P1017';
 
 /**
  * Prisma only tests a pooled connection after it has been idle for a while, so
  * under steady traffic a connection closed by the server is reused, and fails,
- * indefinitely. Dropping the pool makes the next query connect again.
+ * indefinitely. The first such failure moves new queries to a fresh client.
+ * The old one is closed later: disconnecting a client while queries are running
+ * can leave its engine unusable for good.
  */
-export const resetDatabasePool = () => {
-  resetting ??= prisma.$disconnect().catch(() => undefined).finally(() => { resetting = undefined; });
-  return resetting;
+const createClient = (): PrismaClient => {
+  const base = new PrismaClient(pooledUrl ? { datasources: { db: { url: pooledUrl } } } : undefined);
+  const client = base.$extends({
+    query: {
+      async $allOperations({ args, query }) {
+        try {
+          return await query(args);
+        } catch (error) {
+          if (client === current && isClosedConnection(error)) {
+            current = createClient();
+            setTimeout(() => void base.$disconnect().catch(() => undefined), 30_000).unref();
+          }
+          throw error;
+        }
+      }
+    }
+  }) as unknown as PrismaClient;
+  return client;
 };
+
+let current = createClient();
+
+export const prisma = new Proxy({} as PrismaClient, {
+  get(_target, property) {
+    const value = Reflect.get(current, property);
+    return typeof value === 'function' ? value.bind(current) : value;
+  }
+});
