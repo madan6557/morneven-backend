@@ -34,7 +34,7 @@ export const verifyTurnstileToken = async (
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form.toString(),
-      signal: AbortSignal.timeout(4000)
+      signal: AbortSignal.timeout(8000)
     });
     if (!response.ok) {
       return { success: false, errorCodes: [`http-${response.status}`] };
