@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import './utils/async-errors.js';
 import express, { Request, Response, NextFunction } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env.js';
 import { prisma } from './config/prisma.js';
 import { fail, ok } from './utils/response.js';
+import { isDatabaseUnavailable } from './utils/database-error.js';
+import { flushSiteVisits } from './modules/activity/site-visits.js';
 import { applySecurityMiddleware } from './middleware/security.js';
 import { requestIdMiddleware } from './middleware/request-id.js';
 import { authRouter } from './modules/auth/router.js';
@@ -84,7 +87,8 @@ const probeDatabase = async () => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     readyCache = { ok: true, checkedAt: Date.now() };
-  } catch {
+  } catch (error) {
+    isDatabaseUnavailable(error);
     readyCache = { ok: false, checkedAt: Date.now() };
   }
   return readyCache.ok;
@@ -164,8 +168,10 @@ app.use('/v1/bot-api/content', securityLimiters.api, botApiContentRouter);
 
 app.use((_req, res) => fail(res, 404, 'Route not found', 'NOT_FOUND'));
 
-app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   console.error(err);
+  if (res.headersSent) return next(err);
+  if (isDatabaseUnavailable(err)) return fail(res, 503, 'Service temporarily unavailable', 'SERVICE_UNAVAILABLE');
   return fail(res, 500, 'Server error', 'INTERNAL_SERVER_ERROR');
 });
 
@@ -200,6 +206,7 @@ const shutdown = async (signal: string) => {
   try {
     await drained;
     await flushSecurityEvents();
+    await flushSiteVisits();
     await prisma.$disconnect();
     process.exit(0);
   } catch (error) {

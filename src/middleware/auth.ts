@@ -46,33 +46,41 @@ export const auth = async (req: Request, res: Response, next: NextFunction) => {
   const accessToken = header?.startsWith('Bearer ') ? header.slice(7) : readCookie(req, 'morneven_access_token');
   if (!accessToken) return fail(res, 401, 'Missing token', 'UNAUTHORIZED');
 
+  let payload: {
+    sub: string;
+    username?: string;
+    role?: Role;
+    level?: number;
+    track?: Track;
+    sid?: string;
+  };
   try {
-    const payload = jwt.verify(accessToken, env.jwtAccessSecret, { algorithms: ['HS256'] }) as {
-      sub: string;
-      username?: string;
-      role?: Role;
-      level?: number;
-      track?: Track;
-      sid?: string;
+    payload = jwt.verify(accessToken, env.jwtAccessSecret, { algorithms: ['HS256'] }) as typeof payload;
+  } catch {
+    return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
+  }
+
+  if (payload.sub === 'guest' && payload.role === Role.guest) {
+    req.user = {
+      id: 'guest',
+      username: payload.username ?? 'guest',
+      role: Role.guest,
+      accountStatus: AccountStatus.active,
+      level: 0,
+      track: payload.track ?? Track.executive,
+      sessionId: payload.sid
     };
+    return next();
+  }
 
-    if (payload.sub === 'guest' && payload.role === Role.guest) {
-      req.user = {
-        id: 'guest',
-        username: payload.username ?? 'guest',
-        role: Role.guest,
-        accountStatus: AccountStatus.active,
-        level: 0,
-        track: payload.track ?? Track.executive,
-        sessionId: payload.sid
-      };
-      return next();
-    }
+  try {
+    const [found, sessionAllowed] = await Promise.all([
+      prisma.user.findUnique({ where: { id: payload.sub } }),
+      ensureSessionAllowed(req, payload.sid)
+    ]);
 
-    let user = await prisma.user.findUnique({ where: { id: payload.sub } });
-
-    if (!user || user.isBot) return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
-    user = await restoreExpiredAccountStatus(prisma, user);
+    if (!found || found.isBot) return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
+    const user = await restoreExpiredAccountStatus(prisma, found);
     if (user.accountStatus !== AccountStatus.active) {
       await recordSecurityEvent(req, {
         action: 'auth.inactive-account',
@@ -82,8 +90,6 @@ export const auth = async (req: Request, res: Response, next: NextFunction) => {
       });
       return accountStatusFailure(res, user.accountStatus);
     }
-
-    const sessionAllowed = await ensureSessionAllowed(req, payload.sid);
     if (!sessionAllowed) return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
 
     req.user = {
@@ -95,11 +101,13 @@ export const auth = async (req: Request, res: Response, next: NextFunction) => {
       track: user.track,
       sessionId: payload.sid
     };
-    await recordSiteVisit(req.user);
-    return next();
-  } catch {
-    return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
+    recordSiteVisit(req.user);
+  } catch (error) {
+    // The account could not be checked. That is not a rejected token, and a 401
+    // here would make browsers and WARD sign the user out.
+    return next(error);
   }
+  return next();
 };
 
 export const allow = (rule: (u: AuthUser) => boolean) => (req: Request, res: Response, next: NextFunction) => {

@@ -36,7 +36,8 @@ COPY --from=builder --chown=node:node /app/dist ./dist
 USER node
 EXPOSE 8080
 
+# HIVE sets http_proxy, and BusyBox wget would send this local check through it.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1 || exit 1
+  CMD wget -Y off -qO- "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1 || exit 1
 
 CMD ["sh", "-c", "npx --no-install prisma migrate deploy && exec node dist/src/server.js"]
