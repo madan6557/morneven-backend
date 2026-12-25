@@ -87,8 +87,7 @@ const probeDatabase = async () => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     readyCache = { ok: true, checkedAt: Date.now() };
-  } catch (error) {
-    isDatabaseUnavailable(error);
+  } catch {
     readyCache = { ok: false, checkedAt: Date.now() };
   }
   return readyCache.ok;

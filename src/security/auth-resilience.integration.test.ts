@@ -90,6 +90,15 @@ after(async () => {
 
 test('a database outage fails requests without ending the process or signing anyone out', { skip }, async () => {
   const user = await register();
+  // Several requests at once, because each one meets the closed connections by itself.
+  const me = async () => (await Promise.all(Array.from({ length: 5 }, () => call('/api/auth/me', { token: user.token }))))
+    .map(({ status }) => status);
+  for (let i = 0; i < 5; i += 1) {
+    assert.deepEqual(await me(), Array(5).fill(200));
+    await outage(true);
+    assert.deepEqual(await me(), Array(5).fill(503), output);
+    await outage(false);
+  }
   await outage(true);
   assert.equal((await call('/api/auth/me', { token: user.token })).status, 503);
   assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: user.email, password: user.password } })).status, 503);
