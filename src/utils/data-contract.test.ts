@@ -18,6 +18,7 @@ test('migration dataset validation accepts legacy runtime tables as empty', asyn
   delete legacy.memberBots;
   delete legacy.contentAuthorship;
   delete legacy.projectWorkspaces;
+  delete legacy.mapAtlasRevisions;
   assert.doesNotThrow(() => assertMigrationDatasetShape(legacy));
   assert.throws(() => assertMigrationDatasetShape({ ...legacy, memberBots: {} }), /memberBots/);
 

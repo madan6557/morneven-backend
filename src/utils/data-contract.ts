@@ -124,6 +124,7 @@ export type MigrationDataset = {
   galleryTags: Awaited<ReturnType<typeof prisma.galleryTag.findMany>>;
   mapImages: Awaited<ReturnType<typeof prisma.mapImage.findMany>>;
   mapMarkers: Awaited<ReturnType<typeof prisma.mapMarker.findMany>>;
+  mapAtlasRevisions: Awaited<ReturnType<typeof prisma.mapAtlasRevision.findMany>>;
   comments: Awaited<ReturnType<typeof prisma.comment.findMany>>;
   replies: Awaited<ReturnType<typeof prisma.reply.findMany>>;
   mentions: Awaited<ReturnType<typeof prisma.mention.findMany>>;
@@ -192,6 +193,7 @@ const LEGACY_EMPTY_TABLE_KEYS = new Set<MigrationTableKey>([
   'runtimeControlStates',
   'contentLayouts',
   'contentAuthorship',
+  'mapAtlasRevisions',
   'projectWorkspaces',
   'projectWorkspaceRevisions',
   'projectWorkspaceComments'
@@ -245,6 +247,7 @@ export const MIGRATION_TABLES: MigrationTableContract[] = [
   { key: 'galleryTags', sqlTable: 'GalleryTag', findMany: () => prisma.galleryTag.findMany(), count: () => prisma.galleryTag.count(), deleteMany: (tx) => tx.galleryTag.deleteMany(), createMany: (tx, rows) => tx.galleryTag.createMany({ data: rows }) },
   { key: 'mapImages', sqlTable: 'MapImage', findMany: () => prisma.mapImage.findMany(), count: () => prisma.mapImage.count(), deleteMany: (tx) => tx.mapImage.deleteMany(), createMany: (tx, rows) => tx.mapImage.createMany({ data: rows }) },
   { key: 'mapMarkers', sqlTable: 'MapMarker', findMany: () => prisma.mapMarker.findMany(), count: () => prisma.mapMarker.count(), deleteMany: (tx) => tx.mapMarker.deleteMany(), createMany: (tx, rows) => tx.mapMarker.createMany({ data: rows }) },
+  { key: 'mapAtlasRevisions', sqlTable: 'MapAtlasRevision', findMany: () => prisma.mapAtlasRevision.findMany(), count: () => prisma.mapAtlasRevision.count(), deleteMany: (tx) => tx.mapAtlasRevision.deleteMany(), createMany: (tx, rows) => tx.mapAtlasRevision.createMany({ data: rows }) },
   { key: 'comments', sqlTable: 'Comment', findMany: () => prisma.comment.findMany(), count: () => prisma.comment.count(), deleteMany: (tx) => tx.comment.deleteMany(), createMany: (tx, rows) => tx.comment.createMany({ data: rows }) },
   { key: 'replies', sqlTable: 'Reply', findMany: () => prisma.reply.findMany(), count: () => prisma.reply.count(), deleteMany: (tx) => tx.reply.deleteMany(), createMany: (tx, rows) => tx.reply.createMany({ data: rows }) },
   { key: 'mentions', sqlTable: 'Mention', findMany: () => prisma.mention.findMany(), count: () => prisma.mention.count(), deleteMany: (tx) => tx.mention.deleteMany(), createMany: (tx, rows) => tx.mention.createMany({ data: rows }) },
