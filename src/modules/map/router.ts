@@ -1,4 +1,5 @@
 import { atlasPulse, pulseStream } from './pulse.js';
+import { atlasRouter } from './atlas.js';
 import { Router } from 'express';
 import { MapStatus } from '@prisma/client';
 import { z } from 'zod';
@@ -21,6 +22,7 @@ const markerSchema = z.object({
 });
 const markersSchema = z.object({ markers: z.array(markerSchema) });
 
+mapRouter.use('/atlas', atlasRouter);
 mapRouter.get('/pulse', atlasPulse);
 mapRouter.get('/pulse/stream', pulseStream);
 mapRouter.get('/markers', auth, async (_req, res) => ok(res, await prisma.mapMarker.findMany()));
@@ -53,12 +55,16 @@ mapRouter.get('/image', auth, async (_req, res) => {
 });
 mapRouter.put('/image', auth, allow(canWriteMap), async (req, res) =>
   {
+    // Website builds before December 2026 send the address as "url".
+    const parsed = z.string().max(2000).safeParse(req.body?.imageUrl ?? req.body?.url);
+    if (!parsed.success) return fail(res, 422, 'Validation failed', 'VALIDATION_ERROR', parsed.error.flatten());
+    const imageUrl = parsed.data;
     const existing = await prisma.mapImage.findUnique({ where: { id: 'main' } });
     const previousPath = extractStorageObjectPath(existing?.imageUrl);
     const next = await prisma.mapImage.upsert({
       where: { id: 'main' },
-      update: { imageUrl: req.body.imageUrl },
-      create: { id: 'main', imageUrl: req.body.imageUrl }
+      update: { imageUrl },
+      create: { id: 'main', imageUrl }
     });
     const nextPath = extractStorageObjectPath(next.imageUrl);
     await cleanupUnreferencedStoragePaths(diffStoragePaths(new Set(previousPath ? [previousPath] : []), new Set(nextPath ? [nextPath] : [])));
