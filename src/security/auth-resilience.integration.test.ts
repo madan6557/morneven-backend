@@ -143,3 +143,24 @@ test('a WARD token follows the session and nothing else', { skip }, async () => 
   assert.equal((await call('/api/auth/logout', { method: 'POST', token: user.token })).status, 200);
   assert.equal((await call('/api/auth/ward-session', { token: data.token })).status, 401, 'sign-out must end it');
 });
+
+test('WARD shares its session with the website and ends it for both', { skip }, async () => {
+  const user = await register();
+  const share = () => call('/api/auth/ward-session/website', { method: 'POST', body: { refreshToken: user.refreshToken } });
+  const ward = (await call('/api/auth/ward-session', { method: 'POST', token: user.token })).data.token;
+  const website = await share();
+  assert.equal(website.status, 200);
+  assert.equal(website.data.user.username, user.username);
+  const sid = (token: string) => (jwt.decode(token) as jwt.JwtPayload).sid;
+  assert.equal(sid(website.data.token), sid(user.token));
+  const refresh = (refreshToken: string) => call('/api/auth/refresh', { method: 'POST', body: { refreshToken } });
+  assert.equal((await refresh(website.data.refreshToken)).status, 200);
+  assert.equal((await share()).status, 200, 'the website refreshing its tokens must not affect WARD');
+
+  const other = (await call('/api/auth/login', { method: 'POST', body: { email: user.username, password: user.password } })).data;
+  assert.equal((await call('/api/auth/ward-session', { method: 'DELETE', token: user.token })).status, 401, 'access tokens are not accepted');
+  assert.equal((await call('/api/auth/ward-session', { method: 'DELETE', token: ward })).status, 200);
+  assert.equal((await call('/api/auth/me', { token: website.data.token })).status, 401);
+  assert.equal((await share()).status, 401);
+  assert.equal((await call('/api/auth/me', { token: other.token })).status, 200, 'other devices stay signed in');
+});
