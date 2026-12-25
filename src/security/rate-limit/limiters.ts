@@ -39,7 +39,9 @@ export const securityRouteLimiter = (
     }
   });
 
-const isAuthSessionRead = (req: Request) => req.method === 'GET' && req.path === '/me';
+// WARD asks for all its users from one address, always with a signed token.
+const isAuthSessionRead = (req: Request) =>
+  (req.method === 'GET' && req.path === '/me') || req.path === '/ward-session';
 const isInternalMigrationRoute = (req: Request) => req.path.startsWith('/migration/');
 
 export const securityLimiters = {

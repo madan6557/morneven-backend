@@ -1,7 +1,7 @@
 import { Request, Response, Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { AccountStatus, Role, Track } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma.js';
@@ -20,6 +20,7 @@ import { createSecuritySession, revokeSecuritySessions, touchSecuritySession } f
 import { recordSecurityEvent } from '../../security/audit/events.js';
 import { securityFeatures } from '../../security/config.js';
 import { requireTurnstile } from '../../security/turnstile.js';
+import { signWardSession, verifyWardSession } from '../../security/sessions/ward-session.js';
 import { securityLimiters } from '../../security/rate-limit/limiters.js';
 
 let activeBcryptOps = 0;
@@ -173,7 +174,8 @@ const clearAuthCookies = (res: Response) => {
 const issueTokens = async (
   user: { id: string; username: string; role: Role; level: number; track: Track },
   req?: Request,
-  existingSessionId?: string
+  existingSessionId?: string,
+  db: Pick<typeof prisma, 'refreshToken'> = prisma
 ) => {
   const sessionId = existingSessionId ?? (await createSecuritySession(user.id, req));
   const token = jwt.sign(
@@ -181,8 +183,10 @@ const issueTokens = async (
     env.jwtAccessSecret,
     { algorithm: 'HS256', expiresIn: '1h' }
   );
-  const refreshToken = jwt.sign({ sub: user.id, sid: sessionId }, env.jwtRefreshSecret, { algorithm: 'HS256', expiresIn: '7d' });
-  const stored = await prisma.refreshToken.create({
+  // Without a unique id, tokens issued within the same second are identical, so
+  // a rotated token would still be accepted after it was used.
+  const refreshToken = jwt.sign({ sub: user.id, sid: sessionId, jti: randomUUID() }, env.jwtRefreshSecret, { algorithm: 'HS256', expiresIn: '7d' });
+  await db.refreshToken.create({
     data: {
       token: hashRefreshToken(refreshToken),
       userId: user.id,
@@ -266,50 +270,80 @@ authRouter.post('/login', authRateLimiter, requireTurnstile, validateBody(loginS
 authRouter.post('/refresh', authRateLimiter, validateBody(refreshSchema), async (req, res) => {
   const refreshToken = req.body.refreshToken || readCookie(req, 'morneven_refresh_token');
 
+  let payload: { sub: string; sid?: string };
   try {
-    const payload = jwt.verify(refreshToken, env.jwtRefreshSecret, { algorithms: ['HS256'] }) as { sub: string; sid?: string };
-    const hashed = hashRefreshToken(refreshToken);
-    const stored = await prisma.refreshToken.findUnique({ where: { token: hashed } });
-    const consumed = stored
-      ? await prisma.refreshToken.deleteMany({
-          where: { token: hashed, userId: payload.sub, expiresAt: { gt: new Date() } }
-        })
-      : { count: 0 };
-
-    if (!stored || consumed.count !== 1) {
-      if (securityFeatures.activeDefense) {
-        await prisma.refreshToken.deleteMany({ where: { userId: payload.sub } });
-        await revokeSecuritySessions({ userId: payload.sub, reason: 'Refresh token reuse or invalid refresh token' });
-      }
-      await recordSecurityEvent(req, {
-        action: 'auth.refresh.reuse-or-invalid',
-        severity: 'high',
-        decision: 'deny',
-        metadata: { userId: payload.sub, sessionId: payload.sid }
-      });
-      return fail(res, 401, 'Invalid refresh token', 'UNAUTHORIZED');
-    }
-
-    let dbUser = await prisma.user.findUnique({ where: { id: payload.sub } });
-    if (dbUser?.isBot) return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
-    if (!dbUser) return fail(res, 401, 'Invalid refresh token', 'UNAUTHORIZED');
-    dbUser = await restoreExpiredAccountStatus(prisma, dbUser);
-    if (dbUser.accountStatus !== AccountStatus.active) {
-      await prisma.refreshToken.deleteMany({ where: { userId: dbUser.id } });
-      const [message, errorCode] = inactiveAccountFailure(dbUser.accountStatus);
-      return fail(res, 403, message, errorCode);
-    }
-    const rotated = await issueTokens(dbUser, req, stored.sessionId ?? payload.sid);
-    setAuthCookies(res, { token: rotated.token, refreshToken: rotated.refreshToken });
-
-    return ok(res, { token: rotated.token, refreshToken: rotated.refreshToken });
+    payload = jwt.verify(refreshToken, env.jwtRefreshSecret, { algorithms: ['HS256'] }) as typeof payload;
   } catch {
     await recordSecurityEvent(req, { action: 'auth.refresh.invalid', severity: 'medium', decision: 'deny' });
     return fail(res, 401, 'Invalid refresh token', 'UNAUTHORIZED');
   }
+
+  const token = hashRefreshToken(refreshToken);
+  const rejectReuse = async () => {
+    if (securityFeatures.activeDefense) {
+      await prisma.refreshToken.deleteMany({ where: { userId: payload.sub } });
+      await revokeSecuritySessions({ userId: payload.sub, reason: 'Refresh token reuse or invalid refresh token' });
+    }
+    await recordSecurityEvent(req, {
+      action: 'auth.refresh.reuse-or-invalid',
+      severity: 'high',
+      decision: 'deny',
+      metadata: { userId: payload.sub, sessionId: payload.sid }
+    });
+    return fail(res, 401, 'Invalid refresh token', 'UNAUTHORIZED');
+  };
+
+  const stored = await prisma.refreshToken.findUnique({ where: { token } });
+  if (!stored || stored.userId !== payload.sub || stored.expiresAt <= new Date()) return rejectReuse();
+
+  let dbUser = await prisma.user.findUnique({ where: { id: payload.sub } });
+  if (!dbUser || dbUser.isBot) return fail(res, 401, 'Invalid refresh token', 'UNAUTHORIZED');
+  dbUser = await restoreExpiredAccountStatus(prisma, dbUser);
+  if (dbUser.accountStatus !== AccountStatus.active) {
+    await prisma.refreshToken.deleteMany({ where: { userId: dbUser.id } });
+    const [message, errorCode] = inactiveAccountFailure(dbUser.accountStatus);
+    return fail(res, 403, message, errorCode);
+  }
+
+  // Using up the old token and storing the new one succeed or fail together. A
+  // database error in between would otherwise look like token reuse on retry.
+  const user = dbUser;
+  const rotated = await prisma.$transaction(async (tx) => {
+    const consumed = await tx.refreshToken.deleteMany({
+      where: { token, userId: user.id, expiresAt: { gt: new Date() } }
+    });
+    return consumed.count === 1 ? issueTokens(user, req, stored.sessionId ?? payload.sid, tx) : null;
+  });
+  if (!rotated) return rejectReuse();
+
+  setAuthCookies(res, rotated);
+  return ok(res, rotated);
 });
 
 authRouter.get('/me', auth, async (req, res) => ok(res, req.user));
+
+// WARD follows a website session for up to 12 hours, longer than the one-hour
+// access token. This token can only ask whether that session is still valid.
+authRouter.post('/ward-session', auth, async (req, res) => {
+  const { id, sessionId } = req.user!;
+  if (id === 'guest' || !sessionId) return fail(res, 409, 'This session cannot be followed', 'SESSION_NOT_TRACKED');
+  return ok(res, { token: signWardSession(id, sessionId) });
+});
+
+authRouter.get('/ward-session', async (req, res) => {
+  const claims = verifyWardSession(req.headers.authorization?.replace(/^Bearer /, ''));
+  if (!claims) return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
+  const session = await prisma.securitySession.findUnique({ where: { id: claims.sessionId }, include: { user: true } });
+  if (!session || session.revokedAt || session.userId !== claims.userId || session.user.isBot) {
+    return fail(res, 401, 'Session ended', 'UNAUTHORIZED');
+  }
+  if (session.user.accountStatus !== AccountStatus.active) {
+    const [message, errorCode] = inactiveAccountFailure(session.user.accountStatus);
+    return fail(res, 403, message, errorCode);
+  }
+  const { id, username, accountStatus } = session.user;
+  return ok(res, { id, username, accountStatus, sessionId: session.id });
+});
 
 
 authRouter.post('/guest', securityLimiters.guest, async (_req, res) => {

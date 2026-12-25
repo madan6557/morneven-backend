@@ -10,6 +10,10 @@ const isBotManagerPath = (path: string) => path.startsWith('/api/bot-manager') |
 const isInternalMigrationPath = (path: string) =>
   path.startsWith('/api/settings/migration/') || path.startsWith('/v1/settings/migration/');
 
+// WARD checks every signed-in user from one address. The token is verified before any database work.
+const isWardSessionCheck = (req: Request) =>
+  req.method === 'GET' && (req.path === '/api/auth/ward-session' || req.path === '/v1/auth/ward-session');
+
 const trustedIpKey = (req: Request) => getRequestIp(req) ?? 'unknown';
 
 export const globalRateLimiter = rateLimit({
@@ -19,7 +23,7 @@ export const globalRateLimiter = rateLimit({
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
   keyGenerator: (req) => trustedIpKey(req as Request),
-  skip: (req) => isBotManagerPath(req.path) || isInternalMigrationPath(req.path),
+  skip: (req) => isBotManagerPath(req.path) || isInternalMigrationPath(req.path) || isWardSessionCheck(req as Request),
   message: {
     success: false,
     message: 'Too many requests, please try again later.',

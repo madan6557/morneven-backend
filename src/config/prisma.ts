@@ -25,3 +25,15 @@ const pooledUrl = buildPooledDatabaseUrl(process.env.DATABASE_URL);
 export const prisma = new PrismaClient(
   pooledUrl ? { datasources: { db: { url: pooledUrl } } } : undefined
 );
+
+let resetting: Promise<void> | undefined;
+
+/**
+ * Prisma only tests a pooled connection after it has been idle for a while, so
+ * under steady traffic a connection closed by the server is reused, and fails,
+ * indefinitely. Dropping the pool makes the next query connect again.
+ */
+export const resetDatabasePool = () => {
+  resetting ??= prisma.$disconnect().catch(() => undefined).finally(() => { resetting = undefined; });
+  return resetting;
+};

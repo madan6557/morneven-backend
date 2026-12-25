@@ -5,6 +5,9 @@ import { createSecurityContext } from '../context.js';
 import { recordSecurityEvent } from '../audit/events.js';
 import { invalidateRealtimeSessions } from '../../realtime/events.js';
 
+// lastSeenAt is shown to people, so a minute of precision is enough.
+const SESSION_TOUCH_INTERVAL_MS = 60_000;
+
 export const createSecuritySession = async (
   userId: string,
   req?: Request,
@@ -96,6 +99,10 @@ export const ensureSessionAllowed = async (req: Request, sessionId?: string) => 
     });
     return false;
   }
-  await touchSecuritySession(sessionId, req.securityContext?.riskScore);
+  const riskScore = req.securityContext?.riskScore;
+  const riskChanged = typeof riskScore === 'number' && riskScore !== session.riskScore;
+  if (riskChanged || Date.now() - session.lastSeenAt.getTime() >= SESSION_TOUCH_INTERVAL_MS) {
+    await touchSecuritySession(sessionId, riskScore);
+  }
   return true;
 };
