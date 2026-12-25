@@ -55,12 +55,15 @@ const registerSchema = z.object({
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().min(3).max(254), // or the username
   password: z.string().min(1).max(128)
 });
 
 const refreshSchema = z.object({
   refreshToken: z.string().min(10).optional()
+});
+const wardWebsiteSchema = z.object({
+  refreshToken: z.string().min(10)
 });
 const forgotPasswordSchema = z.object({
   email: z.string().email()
@@ -230,9 +233,10 @@ authRouter.post('/register', authRateLimiter, requireTurnstile, validateBody(reg
 });
 
 authRouter.post('/login', authRateLimiter, requireTurnstile, validateBody(loginSchema), async (req, res) => {
-  const email = String(req.body.email).trim().toLowerCase();
+  const login = String(req.body.email).trim().toLowerCase();
   const password = String(req.body.password);
-  let user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
+  const field = login.includes('@') ? 'email' : 'username';
+  let user = await prisma.user.findFirst({ where: { [field]: { equals: login, mode: 'insensitive' } } });
   if (user?.isBot) return fail(res, 401, 'Invalid credentials', 'UNAUTHORIZED');
   if (!user) {
     void recordSecurityEvent(req, { action: 'auth.login.failed', severity: 'low', decision: 'deny', metadata: { reason: 'unknown-email' } });
@@ -345,6 +349,31 @@ authRouter.get('/ward-session', async (req, res) => {
   return ok(res, { id, username, accountStatus, sessionId: session.id });
 });
 
+authRouter.delete('/ward-session', async (req, res) => {
+  const claims = verifyWardSession(req.headers.authorization?.replace(/^Bearer /, ''));
+  if (!claims) return fail(res, 401, 'Invalid token', 'UNAUTHORIZED');
+  await prisma.refreshToken.deleteMany({ where: claims });
+  await revokeSecuritySessions({ ...claims, reason: 'Signed out in WARD' });
+  return ok(res, { loggedOut: true });
+});
+
+// People sign in at WARD, which keeps the refresh token. This gives the website
+// its own tokens for the same session, so signing out ends both.
+authRouter.post('/ward-session/website', authRateLimiter, validateBody(wardWebsiteSchema), async (req, res) => {
+  const stored = await prisma.refreshToken.findUnique({ where: { token: hashRefreshToken(req.body.refreshToken) } });
+  if (!stored?.sessionId || stored.expiresAt <= new Date()) return fail(res, 401, 'Session ended', 'UNAUTHORIZED');
+  const session = await prisma.securitySession.findUnique({ where: { id: stored.sessionId }, include: { user: true } });
+  if (!session || session.revokedAt || session.userId !== stored.userId || session.user.isBot) {
+    return fail(res, 401, 'Session ended', 'UNAUTHORIZED');
+  }
+  const { user } = session;
+  if (user.accountStatus !== AccountStatus.active) {
+    const [message, errorCode] = inactiveAccountFailure(user.accountStatus);
+    return fail(res, 403, message, errorCode);
+  }
+  const tokens = await issueTokens(user, req, session.id);
+  return ok(res, { ...tokens, user: { ...serializeUser(user), role: normalizeUserRole(user.role, user.level) } });
+});
 
 authRouter.post('/guest', securityLimiters.guest, async (_req, res) => {
   const token = jwt.sign(
