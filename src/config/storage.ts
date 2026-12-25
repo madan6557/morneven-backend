@@ -1,5 +1,6 @@
 import type { S3Client } from '@aws-sdk/client-s3';
 import type { Storage } from '@google-cloud/storage';
+import { Agent } from 'node:https';
 import { mkdir, readdir, rm, stat, writeFile } from 'fs/promises';
 import { webcrypto } from 'node:crypto';
 import path from 'path';
@@ -52,6 +53,12 @@ export const resolveStorageTarget = (objectPath: string): StorageTarget => {
   return env.storageDriver;
 };
 
+// HIVE containers reach the internet only through HTTPS_PROXY, which the SDK's own agent ignores.
+// The proxy allows 32 connections for the whole environment, so leave room for the others.
+const s3RequestHandler = () => ({
+  httpsAgent: new Agent({ keepAlive: true, maxSockets: 16, proxyEnv: process.env })
+});
+
 // The home server uses local files. Load cloud SDKs only on the selected driver's first I/O.
 const getS3 = async (target: 's3' | 'archive-s3' = 's3') => {
   const sdk = await import('@aws-sdk/client-s3');
@@ -61,6 +68,7 @@ const getS3 = async (target: 's3' | 'archive-s3' = 's3') => {
         region: env.archiveS3Region ?? 'auto',
         endpoint: env.archiveS3Endpoint,
         forcePathStyle: env.archiveS3ForcePathStyle,
+        requestHandler: s3RequestHandler(),
         credentials:
           env.archiveS3AccessKeyId && env.archiveS3SecretAccessKey
             ? { accessKeyId: env.archiveS3AccessKeyId, secretAccessKey: env.archiveS3SecretAccessKey }
@@ -74,6 +82,7 @@ const getS3 = async (target: 's3' | 'archive-s3' = 's3') => {
       region: env.s3Region ?? 'auto',
       endpoint: env.s3Endpoint,
       forcePathStyle: env.s3ForcePathStyle,
+      requestHandler: s3RequestHandler(),
       credentials:
         env.s3AccessKeyId && env.s3SecretAccessKey
           ? { accessKeyId: env.s3AccessKeyId, secretAccessKey: env.s3SecretAccessKey }
