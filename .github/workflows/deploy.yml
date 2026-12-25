@@ -67,6 +67,8 @@ jobs:
             --cache-from type=gha,scope=morneven-backend \
             --cache-to type=gha,mode=max,scope=morneven-backend \
             .
+      - name: Check that the image uses the outbound proxy
+        run: node scripts/check-image-egress.mjs "morneven/backend:git-$GITHUB_SHA"
       - name: Login to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3

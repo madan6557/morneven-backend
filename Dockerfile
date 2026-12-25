@@ -26,6 +26,8 @@ ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=8080
 ENV NODE_OPTIONS="--max-old-space-size=384"
+# HIVE containers reach the internet only through HTTPS_PROXY, which fetch() ignores without this.
+ENV NODE_USE_ENV_PROXY=1
 
 COPY --from=builder --chown=node:node /app/package.json ./package.json
 COPY --from=builder --chown=node:node /app/prisma ./prisma
