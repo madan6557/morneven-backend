@@ -612,6 +612,43 @@
       "collaborators": [
         "Archivist Solen"
       ]
+    },
+    "stats": {
+      "combat": 76,
+      "cognition": 58,
+      "predation": 80,
+      "senses": 86,
+      "ferocity": 62,
+      "detail": {
+        "combat": {
+          "strength": 68,
+          "defense": 82,
+          "agility": 46,
+          "endurance": 88,
+          "adaptation": 95
+        },
+        "cognition": {
+          "problemSolving": 38,
+          "memory": 44,
+          "instinct": 92
+        },
+        "predation": {
+          "ambush": 72,
+          "camouflage": 86,
+          "quietude": 96,
+          "trapping": 64
+        },
+        "senses": {
+          "tracking": 83,
+          "detection": 97,
+          "awareness": 79
+        },
+        "ferocity": {
+          "intimidation": 84,
+          "dominance": 62,
+          "hostility": 41
+        }
+      }
     }
   }
 ]

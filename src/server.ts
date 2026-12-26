@@ -25,6 +25,7 @@ import { chatRouter } from './modules/chat/router.js';
 import { meRouter } from './modules/me/router.js';
 import { contentStatsRouter } from './modules/content-stats/router.js';
 import { contentAuthorshipRouter } from './modules/content-authorship/router.js';
+import { assignExistingContent } from './modules/content-authorship/assign-owner.js';
 import { commandCenterRouter } from './modules/command-center/router.js';
 import { securityRouter } from './modules/security/router.js';
 import { activityRouter } from './modules/activity/router.js';
@@ -177,6 +178,7 @@ app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
 const server = app.listen(env.port, env.host, () => {
   console.log(`Morneven backend listening on ${env.host}:${env.port}`);
   void syncActiveBlocksFromDb(true);
+  void assignExistingContent('Miky').catch((error) => console.error('Content owner assignment failed', error));
 });
 
 // Strict anti-Slowloris HTTP timeouts (large authenticated uploads extend per-request timeout inside filesRouter)
