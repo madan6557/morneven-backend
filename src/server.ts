@@ -45,6 +45,7 @@ import {
 import { servePublicStorageObject } from './modules/files/public-storage.js';
 import { startExtractionWorker } from './modules/settings/router.js';
 import { startScheduledTaskWorker } from './scheduler/index.js';
+import { startWorldPulseSyncWorker } from './modules/map/world-pulse-sync.js';
 
 const app = express();
 const serviceStartedAt = new Date().toISOString();
@@ -190,6 +191,7 @@ server.maxHeadersCount = 64;
 const closeRealtime = attachRealtimeWebSocket(server);
 const stopExtractionWorker = startExtractionWorker();
 const stopScheduledTaskWorker = startScheduledTaskWorker();
+const stopWorldPulseSyncWorker = startWorldPulseSyncWorker();
 
 let shuttingDown = false;
 const shutdown = async (signal: string) => {
@@ -200,6 +202,7 @@ const shutdown = async (signal: string) => {
   closeRealtime();
   stopExtractionWorker();
   stopScheduledTaskWorker();
+  stopWorldPulseSyncWorker();
   setTimeout(() => {
     console.error('Graceful shutdown timed out');
     process.exit(1);

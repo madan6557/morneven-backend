@@ -18,6 +18,8 @@ const boolFlag = (defaultValue: boolean) =>
 const schema = z.object({
   WORLDPULSE_URL: z.string().url().refine(value=>/^https?:$/.test(new URL(value).protocol)).optional(),
   WORLDPULSE_READ_KEY: z.string().trim().min(1).optional(),
+  WORLDPULSE_ADMIN_KEY: z.string().trim().min(1).optional(),
+  WORLDPULSE_SYNC_ENABLED: boolFlag(true),
   PORT: z.coerce.number().int().positive().default(3000),
   HOST: z.string().trim().min(1).default('::'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -129,6 +131,8 @@ const isProd = parsed.data.NODE_ENV === 'production';
 export const env = {
   worldPulseUrl: parsed.data.WORLDPULSE_URL,
   worldPulseKey: parsed.data.WORLDPULSE_READ_KEY,
+  worldPulseAdminKey: parsed.data.WORLDPULSE_ADMIN_KEY,
+  worldPulseSyncEnabled: parsed.data.WORLDPULSE_SYNC_ENABLED,
   port: parsed.data.PORT,
   host: parsed.data.HOST,
   nodeEnv: parsed.data.NODE_ENV,

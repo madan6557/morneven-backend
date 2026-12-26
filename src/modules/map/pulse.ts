@@ -144,9 +144,19 @@ export async function atlasPulse(_req: Request, res: Response) {
 const readers = new Set<Response>();
 let upstream: AbortController | undefined;
 let revision = 0;
+export function invalidatePulseCache() {
+  revision++;
+  cached = undefined;
+}
 function changed() {
   revision++;
   cached = undefined;
+  void import("./world-pulse-sync.js")
+    .then(({ invalidateAtlasContextCache, syncWorldPulseEvents }) => {
+      invalidateAtlasContextCache();
+      return syncWorldPulseEvents();
+    })
+    .catch(() => {});
   for (const reader of readers)
     if (!reader.write("data: refresh\n\n")) reader.end();
 }
