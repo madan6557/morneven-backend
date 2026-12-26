@@ -48,15 +48,11 @@
         "Archivist Solen",
         "Analyst Mira"
       ],
-      "team": [
-        "Eng. Rho-7",
-        "Cmdr. Halen"
-      ],
-      "projectName": "Lift Division",
-      "startedAt": "Project Aethon",
-      "completedAt": "2025-08-12",
+      "team": "Propulsion Division",
+      "projectName": "Project Aethon",
+      "startedAt": "2025-08-12",
       "approvedAt": "2026-04-20",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -110,9 +106,8 @@
       "team": "Geo-Cartography",
       "projectName": "Worldshard Engine",
       "startedAt": "2026-03-01",
-      "completedAt": "2026-04-15",
       "approvedAt": "2026-04-20",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -166,9 +161,8 @@
       "team": "Stellarum Archives",
       "projectName": "Stellarum Archives",
       "startedAt": "2024-11-04",
-      "completedAt": "2026-04-15",
       "approvedAt": "2025-02-20",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -191,7 +185,7 @@
     "status": "Canceled",
     "thumbnail": "",
     "shortDesc": "Abandoned military defense initiative against Voidborn incursions along the Eastern Border.",
-    "fullDesc": "Operation Nightfall was a joint military-research initiative between Morneven Institute and the Eastern Coalition designed to create a defensive barrier against Voidborn incursions. The project was canceled after diplomatic channels proved more effective and the ethical implications of the weaponized leyline technology were deemed unacceptable.\n\nAll research data has been sealed under L5 clearance.",
+    "fullDesc": "Operation Nightfall was a joint military-research initiative between Morneven Institute and the Long Relay designed to create a defensive barrier against Voidborn incursions. The project was canceled after diplomatic channels proved more effective and the ethical implications of the weaponized leyline technology were deemed unacceptable.\n\nAll research data has been sealed under L5 clearance.",
     "patches": [
       {
         "version": "0.1.3",
@@ -208,15 +202,11 @@
         "Archivist Solen",
         "Analyst Mira"
       ],
-      "team": [
-        "Quartermaster Bren",
-        "Logistics Cell 3"
-      ],
-      "projectName": "Logistics Division",
-      "startedAt": "Pantry Continuity Initiative",
-      "completedAt": "2024-06-18",
+      "team": "Field Operations",
+      "projectName": "Operation Nightfall",
+      "startedAt": "2024-06-18",
       "approvedAt": "2026-04-20",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -236,10 +226,10 @@
   {
     "id": "proj-005",
     "title": "Genesis Protocol",
-    "status": "Completed",
+    "status": "On Progress",
     "thumbnail": "",
     "shortDesc": "Terraforming barren zones of Gemora using modified Jewerlian biotech to restore ecosystems.",
-    "fullDesc": "The Genesis Protocol is an ambitious terraforming initiative that seeks to restore life to the Scorched Wastes - vast barren zones created during the apocalypse. Using modified Jewerlian biological technology combined with Worldshard energy, the project aims to accelerate ecological recovery.\n\nEarly simulations show a 73% success rate for grassland restoration within a 5-year timeline.",
+    "fullDesc": "The Genesis Protocol is an ambitious terraforming initiative that seeks to restore life to the Scorched Wastes - vast barren zones created during the apocalypse. Using modified Jewerlian biological technology combined with Worldshard energy, the project aims to accelerate ecological recovery.\n\nEarly simulations show a 73% success rate for grassland restoration within a 5-year timeline. The first living results are small and real: a few test plots of grass on the western edge of the Wastes, near Cinderose, have held through their first dry season. The rest of the Wastes remain bare.",
     "patches": [],
     "docs": [
       {
@@ -262,11 +252,10 @@
         "Analyst Mira"
       ],
       "team": "Bio-Containment",
-      "projectName": "Verdant Quarantine",
+      "projectName": "Genesis Protocol",
       "startedAt": "2025-04-22",
-      "completedAt": "2026-04-15",
       "approvedAt": "2026-04-20",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -313,11 +302,10 @@
         "Analyst Mira"
       ],
       "team": "Mecha Forge",
-      "projectName": "MK-VII Frame",
+      "projectName": "Project SOLSTICE",
       "startedAt": "2025-12-01",
-      "completedAt": "2026-04-15",
       "approvedAt": "2026-04-20",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -350,19 +338,18 @@
     ],
     "docs": [],
     "meta": {
-      "creator": "Comms Officer Nila",
-      "owner": "Communications",
-      "designer": "Eng. Rho-7",
+      "creator": "Quartermaster Bren",
+      "owner": "Logistics Division",
+      "designer": "Quartermaster Bren",
       "collaborators": [
         "Archivist Solen",
         "Analyst Mira"
       ],
-      "team": "Communications",
-      "projectName": "Echo Relay Network",
+      "team": "Logistics Division",
+      "projectName": "Pantry Continuity Initiative",
       "startedAt": "2025-02-10",
-      "completedAt": "2026-03-30",
       "approvedAt": "2026-04-05",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -395,19 +382,18 @@
     ],
     "docs": [],
     "meta": {
-      "creator": "Dr. Aelis Vance",
-      "owner": "Propulsion Division",
-      "designer": "Eng. Rho-7",
+      "creator": "Archivist Solen",
+      "owner": "Board of Trustees",
+      "designer": "Archivist Solen",
       "collaborators": [
         "Archivist Solen",
         "Analyst Mira"
       ],
-      "team": "Lift Division",
-      "projectName": "Project Aethon",
+      "team": "Board of Trustees",
+      "projectName": "Pillar Doctrine Review",
       "startedAt": "2024-01-15",
-      "completedAt": "2025-07-22",
       "approvedAt": "2025-08-01",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -446,9 +432,9 @@
       }
     ],
     "meta": {
-      "creator": "Director Morneven",
+      "creator": "Director Moonveil",
       "owner": "Executive Office",
-      "designer": "Director Morneven",
+      "designer": "Director Moonveil",
       "collaborators": [
         "Archivist Solen",
         "Analyst Mira"

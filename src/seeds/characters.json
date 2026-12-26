@@ -1,140 +1,8 @@
 [
   {
-    "id": "char-001",
-    "name": "Kael Vorthane",
-    "race": "Demi-human (Shadow-kin)",
-    "height": "186 cm",
-    "traits": [
-      "Strategist",
-      "Cold-blooded",
-      "Loyal"
-    ],
-    "likes": [
-      "Silence",
-      "Ancient texts",
-      "Black tea"
-    ],
-    "dislikes": [
-      "Incompetence",
-      "Crowds",
-      "Bright light"
-    ],
-    "accentColor": "#4A90D9",
-    "thumbnail": "",
-    "shortDesc": "Shadow Operative and Chief Tactician of Morneven Institute's Field Division.",
-    "fullDesc": "Kael Vorthane is a Shadow-kin Demi-human who serves as the primary field operative and tactical advisor for Morneven Institute. Born in the Underdark Territories, he was recruited at age 16 after single-handedly neutralizing a Voidborn scouting party.\n\nHis Shadow-kin heritage grants him enhanced night vision, shadow-step capabilities, and an innate resistance to psychic intrusion. Despite his cold exterior, Kael is fiercely loyal to Director Elynra and the Institute's mission.\n\n[L3+]Sealed dossier: Kael's recruitment file documents three deniable operations conducted prior to formal enlistment, including the Vael-Tarn extraction (acknowledged casualties: 0; unacknowledged: 11). His shadow-step ceiling is currently rated at 42 m unassisted, with rig-augmented reach to 110 m. Standing kill-list authorization extends to all DL-4 entities without prior Director approval.[/L3+]",
-    "stats": {
-      "combat": 92,
-      "intelligence": 88,
-      "stealth": 97,
-      "charisma": 45,
-      "endurance": 76
-    },
-    "docs": [],
-    "occupation": "Chief Tactician - Field Division",
-    "contributions": [
-      {
-        "id": "ctr-001",
-        "title": "Operation Blacklight",
-        "description": "Led the covert extraction of three Morneven analysts from the Voidborn-occupied sector. Zero casualties, full intel package recovered.",
-        "date": "2024-08-12"
-      },
-      {
-        "id": "ctr-002",
-        "title": "Shadow-step Combat Doctrine",
-        "description": "Authored the Institute's standing manual on shadow-step engagement protocols, now mandatory training for all Field Division operatives.",
-        "date": "2025-01-30"
-      }
-    ],
-    "discussions": [
-      {
-        "id": "dc-char-001",
-        "author": "ops.delta",
-        "text": "Kael's night-mission briefing is ready. @h.kato, please run a final route check.",
-        "date": "2026-04-22",
-        "mentions": [
-          {
-            "username": "h.kato",
-            "start": 40,
-            "end": 47
-          }
-        ],
-        "replies": [
-          {
-            "id": "dr-char-001",
-            "author": "h.kato",
-            "text": "Route is clear. Sending the matrix to @ops.delta now.",
-            "date": "2026-04-22",
-            "mentions": [
-              {
-                "username": "ops.delta",
-                "start": 38,
-                "end": 48
-              }
-            ]
-          }
-        ]
-      }
-    ],
-    "meta": {
-      "creator": "Director Morneven",
-      "owner": "Lore Division",
-      "designer": "Concept Artist Kiri",
-      "collaborators": [
-        "Archivist Solen",
-        "Analyst Mira"
-      ],
-      "team": [
-        "Concept Artist Kiri",
-        "Writer Solen"
-      ],
-      "projectName": "Lore Division",
-      "startedAt": "Founders Codex",
-      "completedAt": "2024-09-01",
-      "approvedAt": "2024-10-12",
-      "approvedBy": "Director Morneven",
-      "license": "Morneven Internal Canon License",
-      "sourceUrl": "https://morneven.local/archive",
-      "patchNotes": [
-        {
-          "version": "1.1",
-          "date": "2026-02-08",
-          "notes": "Updated bio with post-Resonance activities."
-        },
-        {
-          "version": "1.0",
-          "date": "2024-10-12",
-          "notes": "Canonical entry approved."
-        }
-      ]
-    },
-    "fieldNotes": [
-      {
-        "id": "fn-char-001-01",
-        "title": "Kael Vorthane Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-001-02",
-        "title": "Kael Vorthane Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
-      }
-    ],
-    "observations": [
-      {
-        "id": "ob-char-001-01",
-        "title": "Kael Vorthane Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
-      }
-    ]
-  },
-  {
     "id": "char-002",
     "name": "Elynra Moonveil",
-    "race": "Jewerlian",
+    "race": "Human",
     "height": "172 cm",
     "traits": [
       "Visionary",
@@ -153,8 +21,8 @@
     ],
     "accentColor": "#9B59B6",
     "thumbnail": "",
-    "shortDesc": "Director of Morneven Institute. A Jewerlian leader guiding cross-species cooperation.",
-    "fullDesc": "Director Elynra Moonveil is the founding leader of Morneven Institute and one of the most influential Jewerlians of her generation. She established the Institute with the vision of uniting Jewerlians, Humans, and Demi-humans under a shared pursuit of knowledge and peace.\n\nHer mastery of crystal resonance technology is unparalleled, and she personally oversees the most sensitive research projects. Under her leadership, Morneven has become a beacon of hope in a world still scarred by the apocalypse.",
+    "shortDesc": "Director of Morneven Institute. A Human leader who holds three peoples to one table.",
+    "fullDesc": "Elynra Moonveil is the current Director of Morneven Institute and one of the most influential Humans of her generation. She did not found the Institute and corrects anyone who says so. Ameth held the first seat and gave it up; others held it after her. Elynra describes her own work as keeping a promise somebody else made well.\n\nThat promise is the Pact of Sharing. Her Institute is run on the belief that Jewerlians, Humans and Demi-humans can want different things and still share a roof, provided someone listens long enough to find out what the things are. Delegations have learned to eat before they meet her. She will not end a session because it has gone on too long, only because it is finished.\n\nShe came to the office through research. Her command of crystal resonance is unmatched among Humans, and she still oversees the most sensitive projects herself, usually early in the morning, before the building knows she is in it. Engineers find small corrections in the margins of their work, in green, with a question mark even when there is no question.\n\nOn the subject of Sola she is on record once. New personnel had asked why a being of that profile may wander the Institute unsupervised. Her answer has never been amended: \"She was here before we were. The Institute is a guest in her hallway.\"",
     "stats": {
       "combat": 35,
       "intelligence": 98,
@@ -166,16 +34,10 @@
     "occupation": "Director - Morneven Institute",
     "contributions": [
       {
-        "id": "ctr-003",
-        "title": "Founding Charter of Morneven",
-        "description": "Drafted and ratified the cross-species cooperation charter that established the Institute as a neutral research and defense body.",
-        "date": "2018-04-02"
-      },
-      {
-        "id": "ctr-004",
-        "title": "Crystal Resonance Lattice",
-        "description": "Personally designed the Institute's primary leyline-stabilization lattice, currently powering 70% of Morneven Central's anomaly containment grid.",
-        "date": "2022-11-19"
+        "id": "ctr-026",
+        "date": "Ongoing",
+        "title": "Green Margin Reviews",
+        "description": "Personally reviews every resonance project above standard risk before its first test."
       }
     ],
     "meta": {
@@ -191,7 +53,7 @@
       "startedAt": "2024-09-04",
       "completedAt": "2024-10-15",
       "approvedAt": "2024-10-22",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -205,23 +67,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-002-01",
-        "title": "Elynra Moonveil Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-002-02",
-        "title": "Elynra Moonveil Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Before the Building Wakes",
+        "body": "Light under the resonance lab door at a quarter to five. By six there were green pencil marks on three drawings and a question mark beside a sum that was already correct."
       }
     ],
     "observations": [
       {
         "id": "ob-char-002-01",
-        "title": "Elynra Moonveil Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "On Interruptions",
+        "body": "She let a courier finish a sentence that had gone on for some time. The answer turned out to be in the last four words. Nobody else at the table had waited for them."
       }
     ],
     "anecdotes": [
@@ -242,6 +96,11 @@
         "title": "Canon Note",
         "body": "Elynra's leadership is compassionate but not soft. She can absorb absurd logistical friction without letting the purpose of the meeting collapse. The humor comes from the Institute trying to literalize her ideals, while Elynra calmly turns the mistake into a better rule.",
         "date": "2026-05-20"
+      },
+      {
+        "id": "anecdote-char-002-04",
+        "title": "The Shorter Speech",
+        "body": "For her first address to the annual assembly, the Executive office prepared a speech of forty minutes. Elynra read the first line, folded the paper and asked the hall what was not working. The session lasted five hours. The minutes list sixty-two items, of which the ninth was a squeaking door in the east corridor. She had it oiled before the assembly closed, and reported it as the first item resolved."
       }
     ]
   },
@@ -289,11 +148,11 @@
       "team": [
         "Tactics Cell"
       ],
-      "projectName": "Field Operations",
-      "startedAt": "Field Roster",
-      "completedAt": "2025-01-10",
+      "projectName": "Field Roster",
+      "startedAt": "2025-01-10",
+      "completedAt": "2025-02-02",
       "approvedAt": "2025-02-02",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -403,86 +262,6 @@
     ]
   },
   {
-    "id": "char-004",
-    "name": "Lyra Fenwick",
-    "race": "Demi-human (Fae-touched)",
-    "height": "160 cm",
-    "traits": [
-      "Empathic",
-      "Mysterious",
-      "Fierce"
-    ],
-    "likes": [
-      "Nature",
-      "Music",
-      "Healing"
-    ],
-    "dislikes": [
-      "Cruelty",
-      "Iron",
-      "Loud machinery"
-    ],
-    "accentColor": "#2ECC71",
-    "thumbnail": "",
-    "shortDesc": "Chief Medical Officer and leyline healer stationed at Morneven Central.",
-    "fullDesc": "Lyra Fenwick is a Fae-touched Demi-human who serves as the Chief Medical Officer of Morneven Institute. Her Fae heritage gives her an extraordinary connection to natural leyline energies, which she channels for healing purposes.\n\nShe can sense emotional states and physical ailments through touch, making her diagnostic abilities unmatched. However, prolonged exposure to heavy machinery and refined metals causes her significant discomfort - a common Fae-touched sensitivity.",
-    "stats": {
-      "combat": 30,
-      "intelligence": 85,
-      "stealth": 55,
-      "charisma": 90,
-      "endurance": 50
-    },
-    "docs": [],
-    "occupation": "Chief Medical Officer",
-    "meta": {
-      "creator": "Dr. Aelis Vance",
-      "owner": "Propulsion Division",
-      "designer": "Concept Artist Kiri",
-      "collaborators": [
-        "Archivist Solen",
-        "Analyst Mira"
-      ],
-      "team": "Lift Division",
-      "projectName": "Project Aethon",
-      "startedAt": "2025-03-01",
-      "completedAt": "2025-04-12",
-      "approvedAt": "2025-04-20",
-      "approvedBy": "Director Morneven",
-      "license": "Morneven Internal Canon License",
-      "sourceUrl": "https://morneven.local/archive",
-      "patchNotes": [
-        {
-          "version": "1.0",
-          "date": "2026-04-20",
-          "notes": "Initial canon seed."
-        }
-      ]
-    },
-    "fieldNotes": [
-      {
-        "id": "fn-char-004-01",
-        "title": "Lyra Fenwick Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-004-02",
-        "title": "Lyra Fenwick Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
-      }
-    ],
-    "observations": [
-      {
-        "id": "ob-char-004-01",
-        "title": "Lyra Fenwick Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
-      }
-    ]
-  },
-  {
     "id": "char-005",
     "name": "Sola",
     "race": "Jewerlian",
@@ -543,7 +322,7 @@
       "startedAt": "2024-12-05",
       "completedAt": "2024-12-20",
       "approvedAt": "2024-12-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -557,23 +336,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-005-01",
-        "title": "Sola Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-005-02",
-        "title": "Sola Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Route Taken, One Afternoon",
+        "body": "Pantry, Bay 11, roof, Pantry, a reactor housing, Pantry. The reactor housing was a nap. Nobody was asked to move and everyone did."
       }
     ],
     "observations": [
       {
         "id": "ob-char-005-01",
-        "title": "Sola Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "The Offered Seat",
+        "body": "A first-week clerk offered her the good chair, as the manual advises. She sat on the floor beside it and put her box on the chair."
       }
     ],
     "anecdotes": [
@@ -650,7 +421,7 @@
       "startedAt": "2025-05-01",
       "completedAt": "2025-05-30",
       "approvedAt": "2025-06-05",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -664,23 +435,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-006-01",
-        "title": "Garnet Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-006-02",
-        "title": "Garnet Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Drill Ground, Early",
+        "body": "She stood at the fence through two hours of practice and said one word at the end. The instructor wrote it on the board. It was \"Again\", and it was kindly meant."
       }
     ],
     "observations": [
       {
         "id": "ob-char-006-01",
-        "title": "Garnet Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Small Stones",
+        "body": "There is a row of pebbles on the fence post where she usually stands, sorted by color. The recruits have started adding to it. She moves the wrong ones without comment."
       }
     ],
     "anecdotes": [
@@ -765,11 +528,11 @@
         "Analyst Mira"
       ],
       "team": "Mecha Forge",
-      "projectName": "MK-VII Frame",
+      "projectName": "Core Figures Register",
       "startedAt": "2025-11-15",
       "completedAt": "2025-12-10",
       "approvedAt": "2025-12-15",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -783,23 +546,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-007-01",
-        "title": "Ameth Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-007-02",
-        "title": "Ameth Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "A Simple Question",
+        "body": "I asked which way the library was. I have six pages of notes and I now understand the library. I still had to ask someone else for the way."
       }
     ],
     "observations": [
       {
         "id": "ob-char-007-01",
-        "title": "Ameth Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "The Empty Chair",
+        "body": "The first president's chair is kept in a side room. She uses it as a step to reach the higher shelves."
       }
     ],
     "anecdotes": [
@@ -881,7 +636,7 @@
       "startedAt": "2025-07-04",
       "completedAt": "2025-07-22",
       "approvedAt": "2025-07-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -895,23 +650,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-008-01",
-        "title": "Diana Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-008-02",
-        "title": "Diana Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Ball Games in the Chamber",
+        "body": "A ball rolled up to the altar and stopped in the air at knee height, where a small child could reach it. The game went on. Diana had not opened her eyes."
       }
     ],
     "observations": [
       {
         "id": "ob-char-008-01",
-        "title": "Diana Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "The Hour She Looked",
+        "body": "Her eyes were open for eleven seconds. I followed her gaze to a moth on the third pillar. We both looked at it."
       }
     ],
     "anecdotes": [
@@ -995,7 +742,7 @@
       "startedAt": "2025-02-15",
       "completedAt": "2025-03-05",
       "approvedAt": "2025-03-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -1009,23 +756,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-009-01",
-        "title": "Sora Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-009-02",
-        "title": "Sora Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Forms of Address",
+        "body": "I said \"excuse me\" and was ignored. I said \"excuse me, Lady Sora\" and was given directions, a biscuit and some advice about my collar."
       }
     ],
     "observations": [
       {
         "id": "ob-char-009-01",
-        "title": "Sora Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Two Sets of Footsteps",
+        "body": "You can tell the twins apart in a corridor by sound. One set runs. The other set arrives at the same time."
       }
     ],
     "anecdotes": [
@@ -1113,7 +852,7 @@
       "startedAt": "2025-04-22",
       "completedAt": "2025-05-15",
       "approvedAt": "2025-05-22",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -1127,23 +866,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-010-01",
-        "title": "Era Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-010-02",
-        "title": "Era Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "A Bracket, Mended",
+        "body": "She held the broken piece between two fingers and talked about lunch. When she put it down it was whole. She asked whether the seam bothered me. I could not find it."
       }
     ],
     "observations": [
       {
         "id": "ob-char-010-01",
-        "title": "Era Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Warm Hands",
+        "body": "Tools she has used stay warm for some time afterward. The night crew keep one spanner on the shelf nearest the door for exactly that reason."
       }
     ],
     "anecdotes": [
@@ -1205,7 +936,7 @@
       {
         "id": "ctr-017",
         "title": "Coastal Logistics Cooperation",
-        "description": "Recurrent, unscheduled escort of Logistics expeditions in and around the Coral Reach. Standing record of zero submersion-related casualties on missions she has accompanied.",
+        "description": "Recurrent, unscheduled escort of Logistics expeditions in and around the Coral Reach, the outer reef of Saltspire Haven. Standing record of zero submersion-related casualties on missions she has accompanied.",
         "date": "Ongoing"
       },
       {
@@ -1228,7 +959,7 @@
       "startedAt": "2026-01-08",
       "completedAt": "2026-01-30",
       "approvedAt": "2026-02-05",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -1242,23 +973,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-011-01",
-        "title": "Marine Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-011-02",
-        "title": "Marine Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Tide Table, Annotated",
+        "body": "The supply boat logged a calm channel through a rough sea, one boat wide, for nineteen minutes. The crew sent their thanks over the side in the usual way. Fish were included."
       }
     ],
     "observations": [
       {
         "id": "ob-char-011-01",
-        "title": "Marine Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "The Listening Coast",
+        "body": "When she sings the reef goes still first, and then the gulls. Nobody on shore spoke for some time after she had stopped. One man had forgotten he was holding a rope."
       }
     ],
     "anecdotes": [
@@ -1320,13 +1043,13 @@
         "id": "ctr-019",
         "title": "Turnover Loop Compression",
         "description": "Reworked handoff markers across three logistics corridors, reducing average bay-reset latency by 19% over one quarter.",
-        "date": "2025-09-14"
+        "date": "63 YAR"
       },
       {
         "id": "ctr-020",
         "title": "Emergency Snack Routing Patch",
         "description": "During a supply-map mismatch, rerouted culinary deliveries to preserve standing Secret Box distribution without schedule collapse.",
-        "date": "2026-02-03"
+        "date": "64 YAR"
       }
     ],
     "meta": {
@@ -1338,11 +1061,11 @@
         "Analyst Mira"
       ],
       "team": "Geo-Cartography",
-      "projectName": "Worldshard Engine",
+      "projectName": "Personnel Files",
       "startedAt": "2026-03-01",
       "completedAt": "2026-03-25",
       "approvedAt": "2026-04-02",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -1356,23 +1079,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-012-01",
-        "title": "John Halberd Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-012-02",
-        "title": "John Halberd Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "A Faster Way to Do It",
+        "body": "He explained to me, during the silence, how the silence could be shortened. He was right about the figures. We started the silence again."
       }
     ],
     "observations": [
       {
         "id": "ob-char-012-01",
-        "title": "John Halberd Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Clipboard Census",
+        "body": "He carries three clipboards. Two are for work in progress. The third lists rooms where he has been asked to come back later."
       }
     ],
     "anecdotes": [
@@ -1440,13 +1155,13 @@
         "id": "ctr-021",
         "title": "Quiet Corridor Protocol",
         "description": "Authored and deployed a low-visibility aid-delivery framework for high-tension border settlements, reducing armed escort incidents across three sectors.",
-        "date": "2025-12-08"
+        "date": "63 YAR"
       },
       {
         "id": "ctr-022",
         "title": "Delegation Window Standard",
         "description": "Standardized cross-species delegation timing and venue rules, cutting negotiation cancellations by 41% over two reporting cycles.",
-        "date": "2026-03-17"
+        "date": "64 YAR"
       }
     ],
     "meta": {
@@ -1462,7 +1177,7 @@
       "startedAt": "2024-09-10",
       "completedAt": "2024-10-30",
       "approvedAt": "2024-11-05",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -1476,23 +1191,15 @@
     "fieldNotes": [
       {
         "id": "fn-char-013-01",
-        "title": "Mira Halden Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-char-013-02",
-        "title": "Mira Halden Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "The Neutral Table",
+        "body": "She measured the table before the delegations came in and had it turned a little, so that nobody would sit with their back to a door. Neither side noticed. Both sat down sooner than usual."
       }
     ],
     "observations": [
       {
         "id": "ob-char-013-01",
-        "title": "Mira Halden Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "How a Meeting Ends",
+        "body": "She writes down what was agreed in the words of the person who found it hardest to agree. They sign faster that way, and they come back."
       }
     ],
     "anecdotes": [
@@ -1687,7 +1394,7 @@
       "startedAt": "2026-05-15",
       "completedAt": "2026-05-15",
       "approvedAt": "2026-05-15",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -1746,5 +1453,755 @@
         "date": "2026-05-20"
       }
     ]
+  },
+  {
+    "id": "char-015",
+    "name": "Solen",
+    "race": "Human",
+    "occupation": "Archivist - Morneven Archive Corps",
+    "height": "Not on file",
+    "traits": [
+      "Patient",
+      "Exacting",
+      "Dry-humored"
+    ],
+    "likes": [
+      "Oral histories",
+      "Two versions of one story",
+      "Unlabeled boxes"
+    ],
+    "dislikes": [
+      "The word \"obviously\"",
+      "Undated letters",
+      "Tea near paper"
+    ],
+    "accentColor": "#7A6A53",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Archivist of the Morneven Archive Corps, whose name appears on almost every record the Institute keeps.",
+    "fullDesc": "Anyone who has opened a Morneven file has met Solen, usually in the last line. The Archivist has countersigned most of the entries in the catalogue. Colleagues joke that nothing on Gemora has truly happened until Solen has asked who saw it.\n\nSolen was a small child on the day of the War of Light and remembers one thing about it: a column of brightness on the wall of a shelter, and every adult in the room going quiet. The memory is filed in the archive under Solen's own name, marked \"unreliable, age of witness\", and it may not be cited without that note.\n\nThe records come in two hands, though both are the same person. Work signed as Writer is Solen putting a story into words. Work signed as Archivist is Solen checking it, on a different day, with a different pen. The second has been known to reject the first.\n\nWhere two accounts disagree, Solen keeps both and writes down who told each. Young clerks find this frustrating. By their second year most of them have seen a discarded version turn out to be the true one, and they stop asking which to throw away.\n\nOn Cataloguing Day it is Solen who opens the recital of the Founding History, and who sits down before the end so that a first-year can finish it.",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-027",
+        "date": "Ongoing",
+        "title": "Two-Account Rule",
+        "description": "Established the practice of keeping conflicting testimony side by side, with its sources, instead of choosing one."
+      },
+      {
+        "id": "ctr-028",
+        "date": "63 YAR",
+        "title": "The Winter Surveys",
+        "description": "Oversaw the binding of the recovered Rime Relay sheets with the spoken accounts of the early watch."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-015-01",
+        "title": "Rejected by the Author",
+        "body": "A clerk once brought Solen a returned draft and asked, carefully, whether the Archivist knew that the rejected writer was also the Archivist. Solen said yes, and that the writer had been told about the dates before. The corrected draft arrived the next morning. It was accepted with one comment: \"Better. S.\""
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Archives Division",
+      "owner": "Archives Division",
+      "creator": "Comms Officer Nila",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "char-016",
+    "name": "Lina",
+    "race": "Human",
+    "occupation": "Cartographer - Geo-Cartography",
+    "height": "Not on file",
+    "traits": [
+      "Restless",
+      "Precise",
+      "Curious"
+    ],
+    "likes": [
+      "Coastlines",
+      "Pencil stubs",
+      "Being proved wrong on site"
+    ],
+    "dislikes": [
+      "Straight borders",
+      "Maps without dates",
+      "Being told a place is empty"
+    ],
+    "accentColor": "#3E7C8C",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "The cartographer behind the Atlas of Gemora, who believes a map is a letter with a date on it.",
+    "fullDesc": "Lina draws a world that will not hold still. Silt bars grow, sills break, channels trade places in a night, and the Atlas of Gemora has to be right on the morning somebody needs it. She puts the date on every sheet in larger letters than the title.\n\nShe was raised on Lirang Isle in a family that had come from old Banjarbaru, and her first maps were of the landing stairs, redrawn each week as the tide took and returned the lowest step. She still does the stairs whenever she is home. The set now fills a drawer and is the longest unbroken record of water level the Institute has.\n\nHer rule is that nobody maps a place from the office. She has walked the blind path below the Bayan spires, crossed the Weft braids with a courier's fourteen sheets under her arm, and sampled the western edge of the Scorched Wastes in a mask that did not fit. Where she could not go, the sheet says so. The inner ring of Forbidden Sector 7 is drawn as a circle with nothing in it, and a note: \"not seen by me.\"\n\nShe keeps old names beside new ones. Someone, she says, may still be trying to find the way back.",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-029",
+        "date": "Ongoing",
+        "title": "Atlas of Gemora",
+        "description": "Principal cartographer of the standing survey, including the coast revisions around Lirang."
+      },
+      {
+        "id": "ctr-030",
+        "date": "Ongoing",
+        "title": "The Stair Drawings",
+        "description": "A weekly record of the Lirang landing stairs, now used as a water-level reference."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-016-01",
+        "title": "A Correction from a Goat",
+        "body": "Lina once spent two days arguing with a herder at Mara Sill about where a trail went. The herder said it turned left at the split rock. Her survey said right. On the third morning a goat walked past them both and turned left. Lina erased the line, drew the new one, and entered the goat in the sheet credits. The Geo Division has declined to remove it."
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Archivist Solen",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "char-017",
+    "name": "Rho-7",
+    "race": "Undisclosed",
+    "occupation": "Weapons and Airframe Engineer - Engineering",
+    "height": "Not on file",
+    "traits": [
+      "Methodical",
+      "Private",
+      "Quietly funny"
+    ],
+    "likes": [
+      "Tolerances",
+      "Night shifts",
+      "Labeling things correctly"
+    ],
+    "dislikes": [
+      "Being asked for a real name",
+      "Unlabeled switches",
+      "Applause"
+    ],
+    "accentColor": "#5F6B7A",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Engineer of record for much of Morneven's heavy hardware, known only by a workbench number.",
+    "fullDesc": "Rho-7 is a workbench. It stands in the seventh bay of the Rho row in the Engineering hall, and at some point the person who worked there began signing drawings with its number. When Personnel asked for a proper name, the form came back with \"Rho-7\" written in the space, very neatly. It has been the legal entry ever since.\n\nThe drawings are not in question. The AREX-V4 core, the Goshawk missile and a long list of the systems fitted to the ECLIPSE airframe carry the Rho-7 mark, and so does the set of rules that comes with each: what it is for, what it must never be used for, and where to stand. Mechanics trust a Rho-7 drawing because it assumes they are tired and in a hurry.\n\nRho-7 and Rex Ashford have worked across the same aisle for years and disagree about nearly everything. Rex builds a thing to find out how it fails. Rho-7 writes down how it will fail and then builds the version after that. Each privately credits the other with keeping people alive.\n\nRho-7 speaks little and leaves notes instead. They are short, polite and usually taped to the exact place where someone was about to make a mistake.",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-031",
+        "date": "Ongoing",
+        "title": "ECLIPSE Systems Integration",
+        "description": "Engineer of record for the AREX-V4 Aetherium Core and associated weapon systems."
+      },
+      {
+        "id": "ctr-032",
+        "date": "Ongoing",
+        "title": "Tired Hands Standard",
+        "description": "Requires every drawing to be readable by a mechanic at the end of a double shift."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-017-01",
+        "title": "The Name Day",
+        "body": "The Engineering hall once decided to hold a name day for Rho-7, on the theory that this would force an answer. There was a cake with a blank space on it and a pen of icing beside it. Rho-7 thanked everyone, picked up the pen and wrote \"do not lean on this table\". The table collapsed eleven minutes later under someone from Accounts. The cake had already been moved."
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Engineering",
+      "owner": "Engineering",
+      "creator": "Archivist Solen",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "char-018",
+    "name": "Dr. Vey",
+    "race": "Demi-human (Fae-touched)",
+    "occupation": "Head of Field Biology - Bio-Research",
+    "height": "Not on file",
+    "traits": [
+      "Gentle",
+      "Unsentimental",
+      "Observant"
+    ],
+    "likes": [
+      "Moth season",
+      "Long grass",
+      "Correct field sketches"
+    ],
+    "dislikes": [
+      "Iron tools",
+      "The word \"monster\"",
+      "Trophies"
+    ],
+    "accentColor": "#5E8C61",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Fae-touched biologist who wrote most of the creature catalogue and insists on describing what is there.",
+    "fullDesc": "Dr. Vey grew up in the Verdant Hollows, where a child is taught to sit still near an animal long before being taught its name. The creature catalogue is largely Vey's work, and it reads like the work of someone who sat still. It gives the danger plainly. It also says what the thing eats, when it sleeps and what it does when nobody is threatening it.\n\nThis causes friction. Institute doctrine studies an anomaly in order to find its Fracture Point. Vey has supplied more of those than anyone and has never argued against using them. But the reports always begin a page earlier than Field would like, and the page is always about how to avoid the fight. Garnet is said to read that page twice.\n\nLike many Fae-touched, Vey is pained by refined metal and works with tools of bone, glass and wood. The laboratory is quiet for that reason, and visitors leave their buckles at the door.\n\nIn moth season Vey is hard to find. The Lantern Moths cross the canopy for a few nights, and the head of Field Biology can be seen lying in the grass underneath them, taking notes with eyes closed, which is explained to new assistants as listening.",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-033",
+        "date": "Ongoing",
+        "title": "Creature Catalogue",
+        "description": "Principal author of the standing entries on Gemora fauna and anomalies."
+      },
+      {
+        "id": "ctr-034",
+        "date": "Ongoing",
+        "title": "The First Page",
+        "description": "Added avoidance guidance to the front of every hostile-creature dossier."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-018-01",
+        "title": "Three Hundred Words on a Beetle",
+        "body": "Field once requested an urgent assessment of a creature blocking a supply path. Vey sent back three hundred words on its shell, its diet and its remarkable patience as a parent. The squad leader wrote again to ask how to remove it. The reply was one line: \"Wait until noon. She will take them to the water.\" At noon a beetle the size of a cart stood up and left, with nineteen smaller ones behind it."
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Bio-Research",
+      "owner": "Bio-Research",
+      "creator": "Archivist Solen",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "char-019",
+    "name": "Bren",
+    "race": "Human",
+    "occupation": "Quartermaster - Logistics",
+    "height": "Not on file",
+    "traits": [
+      "Unflappable",
+      "Blunt",
+      "Generous in private"
+    ],
+    "likes": [
+      "Full shelves",
+      "Early risers",
+      "Fried chicken, professionally"
+    ],
+    "dislikes": [
+      "Round numbers",
+      "\"Just this once\"",
+      "Empty boxes put back on the shelf"
+    ],
+    "accentColor": "#B7791F",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Quartermaster of Morneven's stores and the person who knows what a promise weighs.",
+    "fullDesc": "Quartermaster Bren can tell how many days of food are in a storehouse by the sound of a knock on its door. The skill is not in any manual. Bren learned it as an apprentice, in a lean winter, from a keeper who did not want the children in the corridor to hear the number said aloud.\n\nLogistics runs on two books. One lists what has been sent. The other, which Bren began, lists what has been promised and to whom. The second book is shorter, and it is the one Bren opens first each morning.\n\nTwo of the stranger files in the archive are also Bren's: the one on Forbidden Sector 7 and the one on Sola. The first is there because somebody had to work out what the perimeter costs to feed, crew and repair, every quarter, without end. The second began as a stock report. Too many drumsticks were leaving the Pantry, and Bren went down to find the thief. The report runs to several pages, grows steadily more respectful, and closes with a request for a larger freezer.\n\nBren keeps a sealed Secret box on the desk, as the rules require. A second is kept in the drawer, for whoever comes in having had a bad day.",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-035",
+        "date": "Ongoing",
+        "title": "The Promise Ledger",
+        "description": "Introduced a standing record of supplies promised, reviewed daily ahead of supplies sent."
+      },
+      {
+        "id": "ctr-036",
+        "date": "Ongoing",
+        "title": "Sector 7 Sustainment File",
+        "description": "Set out the continuing cost of keeping the perimeter supplied and staffed."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-019-01",
+        "title": "The Knock",
+        "body": "An inspector from Executive refused to believe the story about the door. Bren knocked once on Storehouse Two and said nineteen days. The count took all afternoon and came to twenty. Bren frowned, went in, and came out with a clerk who had been asleep behind the rice. \"Nineteen,\" said Bren, \"and him.\""
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Logistics Division",
+      "owner": "Logistics Division",
+      "creator": "Archivist Solen",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "char-020",
+    "name": "Cmdr. Halen",
+    "race": "Human",
+    "occupation": "Field Commander - Field Operations",
+    "height": "Not on file",
+    "traits": [
+      "Steady",
+      "Skeptical",
+      "Loyal to crews"
+    ],
+    "likes": [
+      "Short briefings",
+      "Boots by the door",
+      "Plans with an exit"
+    ],
+    "dislikes": [
+      "Heroics",
+      "Maps without contours",
+      "Being saluted indoors"
+    ],
+    "accentColor": "#8C3B3B",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Field commander who counts a mission by who came back, and who once canceled the operation that carried their own signature.",
+    "fullDesc": "Commander Halen has a habit that new squads notice on the first day. Before any briefing starts, Halen counts the people in the room, and says the number. After the mission Halen counts again. Nothing else is discussed until the two numbers have been compared.\n\nHalen's name is on Operation Nightfall, the defensive barrier that was planned, funded and then canceled. The project would have worked. Halen has never said otherwise. It would also have turned the leylines under several villages into a weapon, and the commander who proposed it was the one who drove out to those villages, listened for a week and came back to ask for it to be stopped. Diplomacy did the rest. Halen keeps the first page of the plan pinned inside a locker door.\n\nThese days the commander divides time between Field and the engineering bays, where someone must decide whether a machine is ready to have a person inside it. Halen opened the first file on Rex Ashford. Its summary reads: \"Brilliant. Do not leave alone with a deadline.\"\n\nSquads repeat a phrase of Halen's, usually when a plan has begun to sound exciting: \"Tell me again, but boring.\"",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-037",
+        "date": "63 YAR",
+        "title": "Withdrawal of Operation Nightfall",
+        "description": "Requested the cancellation of an operation they had authored, following consultation with the settlements affected."
+      },
+      {
+        "id": "ctr-038",
+        "date": "Ongoing",
+        "title": "The Two Counts",
+        "description": "Head count before and after every deployment, now routine across Field Operations."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-020-01",
+        "title": "Tell Me Again, but Boring",
+        "body": "A young squad leader once briefed a river crossing with the words \"daring\", \"lightning\" and \"at the last possible second\". Halen asked for it again, but boring. The second version had a rope in it. The third had two ropes and lunch. The third was approved, and the crossing is remembered by everyone who took part as completely uneventful. The squad leader was promoted for it."
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Field Operations",
+      "owner": "Field Operations",
+      "creator": "Archivist Solen",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "char-021",
+    "name": "Lt. Korr",
+    "race": "Human",
+    "occupation": "Survey Lead, Project SOLSTICE - Mechanic Corps",
+    "height": "Not on file",
+    "traits": [
+      "Punctual",
+      "Superstitious",
+      "Brave in small ways"
+    ],
+    "likes": [
+      "Sunrise, from behind a rock",
+      "Herders’ songs",
+      "Good rope"
+    ],
+    "dislikes": [
+      "Being late",
+      "Invisible hazards",
+      "Shiny buttons"
+    ],
+    "accentColor": "#C08A3E",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Lieutenant who leads the teams mapping beams that nobody can see.",
+    "fullDesc": "A Heliograph beam makes no sound and shows no light. Lieutenant Korr leads the crews who find out where it is. Project SOLSTICE sends them to each plateau where a Spire has been reported, and they are in place before dawn, because after dawn is too late.\n\nThe method is simple and has never become comfortable. The crew lies behind cover and pushes a long pole, hung with strips of damp cloth, out across the slope. Where the cloth dries all at once, there is a beam. Korr always holds the pole on the first pass. This is not in the procedure. When asked, the lieutenant says the pole is badly balanced and takes some getting used to.\n\nTwo handlers died before the registry existed. Neither had been told what stood on the ridge above them. Their names are written on the inside cover of every SOLSTICE logbook, and Korr has each new crew member read them aloud on the first morning.\n\nThe registry now lists more than three hundred Spires. A good number were found by asking. At Bayan Mirror, Korr sat with the herders for three nights and learned the songs that name each slope and the hour to leave it. The songs were more accurate than the survey, and the survey was corrected.",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-039",
+        "date": "Ongoing",
+        "title": "SOLSTICE Field Method",
+        "description": "Developed the damp-cloth sweep used to locate active beam paths from cover."
+      },
+      {
+        "id": "ctr-040",
+        "date": "Ongoing",
+        "title": "The Inside Cover",
+        "description": "Began the practice of reading the names of the two lost handlers to each new crew."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-021-01",
+        "title": "Badly Balanced",
+        "body": "A mechanic who admired the lieutenant once stayed up all night rebalancing the survey pole as a surprise. It was, everyone agreed, now perfect. Korr thanked the mechanic warmly, took the pole on the first pass anyway, and that evening was seen quietly tying a stone to one end."
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Mechanic Corps",
+      "owner": "Mechanic Corps",
+      "creator": "Eng. Tassia",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "char-022",
+    "name": "Tassia",
+    "race": "Human",
+    "occupation": "Mecha Forge Engineer - Mechanic Corps",
+    "height": "Not on file",
+    "traits": [
+      "Warm",
+      "Stubborn",
+      "Good with her hands"
+    ],
+    "likes": [
+      "Sea air",
+      "Welds that can be repaired",
+      "Listening to engines"
+    ],
+    "dislikes": [
+      "Sealed housings",
+      "Being rushed",
+      "Designs made without the wearer"
+    ],
+    "accentColor": "#3F6FA3",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Mecha Forge engineer who builds machines around the people who will have to live inside them.",
+    "fullDesc": "Tassia will not start a frame until she has met whoever will wear it. She asks how they sit, which shoulder they favor and what they do when they are frightened. The answers go into the drawings. A pilot once found that a handle had been set exactly where her left hand went whenever she lost her balance. She had never mentioned it.\n\nShe learned the trade in the tide mills at Opal Sound, where a wheel that breaks at low water has to be mended before the sea returns. It left her with a dislike of anything that cannot be opened. Every machine from her bench can be stripped with three tools, and she lists them on the inside of the first panel.\n\nHer hardest client was Marine, who does not visit Morneven, fill in forms or answer questions. Tassia took a folding chair to the coast and sat there for most of a month. She did not call out. On some evenings the water near her feet took a shape, held it for a moment and let it fall, and she drew what she saw. Rho-7 designed the escort frame itself. The fit came from those drawings. It waits at a coastal depot, for use if Marine should ever want it. Tassia services it twice a year and has never asked whether it has been worn.",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-041",
+        "date": "Ongoing",
+        "title": "Wearer-First Drafting",
+        "description": "Requires a meeting with the wearer before any frame design begins."
+      },
+      {
+        "id": "ctr-042",
+        "date": "Ongoing",
+        "title": "Three-Tool Rule",
+        "description": "Every Mecha Forge frame can be opened and repaired in the field with three listed tools."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-022-01",
+        "title": "The Chair",
+        "body": "When Tassia finally packed up on the coast, she found that the tide had left something on the seat of her folding chair: a flat stone, worn in the middle, exactly the width of her hand. It fits the grip of the escort frame better than the part she had made. She has never filed a report on this. The change log says only \"grip revised, client feedback\"."
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Mechanic Corps",
+      "owner": "Mechanic Corps",
+      "creator": "Lt. Korr",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "char-023",
+    "name": "Nila",
+    "race": "Human",
+    "occupation": "Communications Officer - Communications",
+    "height": "Not on file",
+    "traits": [
+      "Calm voice",
+      "Quick",
+      "Sentimental about radios"
+    ],
+    "likes": [
+      "Clear nights",
+      "Call signs",
+      "The first voice of the evening"
+    ],
+    "dislikes": [
+      "Dead air",
+      "Shouting",
+      "Messages marked \"urgent\" that are not"
+    ],
+    "accentColor": "#8A5FA8",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Communications officer whose voice most of Gemora knows and whose face it does not.",
+    "fullDesc": "In a great many settlements people would recognize Nila at once, provided she said something. She has read the evening traffic for years, and her voice reaches relay stations where no one from Morneven has ever set foot. Children at Aurora Pier are said to play a game in which one of them is Nila and the others are weather.\n\nShe comes from Weft Cape, where the winter radio chain begins. Her mother was a keeper there. Nila could read out the river before she could read a book, and she brought the southern habits with her: the water first, then the weather, then everything else.\n\nAs an officer she looks after the traffic carried on the Violet Veil, which has room for text and a little sound and nothing to spare. She writes messages the way other people pack for a long walk. A trainee's first exercise is to cut an evacuation notice down to nine words. The second is to find out which of the nine a frightened person would not hear.\n\nShe also keeps Sora's file, and is one of the few officers who never needed the reminder to address her as a lady. The two take tea. What they talk about is not in the record, because Sora asked, and Nila simply wrote \"tea\".",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-043",
+        "date": "Ongoing",
+        "title": "The Nine-Word Standard",
+        "description": "Emergency notices reduced to nine words, tested for how much is heard under stress."
+      },
+      {
+        "id": "ctr-044",
+        "date": "Ongoing",
+        "title": "Evening Traffic",
+        "description": "Daily reading of conditions and messages for the relay stations."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-023-01",
+        "title": "Dead Air",
+        "body": "One winter a mast failed in the middle of the evening reading and Nila was cut off after the words \"and now, to all stations,\". It took forty minutes to repair. She came back on, said \"good night,\" and closed the log. For the rest of the season keepers all along the Relay signed off to one another with a pause of exactly the same kind."
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Communications",
+      "owner": "Communications",
+      "creator": "Writer Solen",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "char-024",
+    "name": "Dr. Aelis Vance",
+    "race": "Human",
+    "occupation": "Lead Researcher, Project Aethon - Propulsion Division",
+    "height": "Not on file",
+    "traits": [
+      "Driven",
+      "Honest about failure",
+      "Forgets lunch"
+    ],
+    "likes": [
+      "Old star charts",
+      "Chalk",
+      "Questions from children"
+    ],
+    "dislikes": [
+      "The word \"impossible\"",
+      "The word \"guaranteed\"",
+      "Closed windows"
+    ],
+    "accentColor": "#4C6FB1",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Lead researcher of Project Aethon, building an engine for a journey she does not expect to make.",
+    "fullDesc": "When the old world ended, those who could afford to leave did so. The Ark fleet went up and did not look back, and on Gemora the idea of a ship that goes to the stars has carried a bad taste ever since. Dr. Aelis Vance has given her working life to building the engine for one.\n\nShe understands the objection. It is written above her blackboard, in her own hand: \"Who is this for?\" Her answer has not changed since the project was chartered. A door that only opens for the rich is a wall. She wants to build a door. Every design decision on Aethon is tested against that line, and several faster ones have failed it.\n\nThe drive has to hold a stable envelope across the Void Rifts, using leyline harmonics and a reaction nobody would care to have in the same room. Progress is slow, and Vance reports it slowly. Her updates begin with what went wrong. The Executive office found this alarming for about a year, and now reads her numbers before anyone else's.\n\nShe expects the first crossing to be made by someone not yet born. On open days she lets children draw on the lower half of the blackboard, and she works around the drawings until they fade by themselves.",
+    "skills": [],
+    "contributions": [
+      {
+        "id": "ctr-045",
+        "date": "Ongoing",
+        "title": "Project Aethon",
+        "description": "Lead researcher since the project was chartered."
+      },
+      {
+        "id": "ctr-046",
+        "date": "Ongoing",
+        "title": "What Went Wrong",
+        "description": "Opens every progress report with failures, a format since adopted by other research teams."
+      }
+    ],
+    "anecdotes": [
+      {
+        "id": "anecdote-char-024-01",
+        "title": "The Lower Half",
+        "body": "During an inspection, a board member pointed to a curve on the blackboard and praised its elegance. Vance said that it was a duck. The board member asked what the duck represented. Vance considered this for some time, said \"patience,\" and moved on to the harmonics. The duck was still there at the next inspection, and the board member greeted it."
+      }
+    ],
+    "docs": [],
+    "fieldNotes": [],
+    "observations": [],
+    "meta": {
+      "team": "Propulsion Division",
+      "owner": "Propulsion Division",
+      "creator": "Archivist Solen",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Personnel Files",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
   }
 ]

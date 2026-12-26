@@ -51,11 +51,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -69,23 +69,15 @@
     "fieldNotes": [
       {
         "id": "fn-crea-001-01",
-        "title": "Glassfang Stalker Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-001-02",
-        "title": "Glassfang Stalker Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Not a Pool",
+        "body": "Dusk, forty paces. I knew it was not water and I was still thirsty. We went back the way we had come, and nobody turned around first."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-001-01",
-        "title": "Glassfang Stalker Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "The Watching Distance",
+        "body": "It kept the same distance from us for an hour. When we halted, it lay down. It appears to be quite as patient as the manual asks us to be."
       }
     ]
   },
@@ -98,7 +90,7 @@
     "thumbnail": "",
     "accentColor": "#A855F7",
     "shortDesc": "A swarm-mind entity that mimics human voices to draw survivors deeper into collapsed Jewerlian shrines.",
-    "fullDesc": "The Hollow Choir is not a single creature but a colonial intelligence formed when Jewerlian vocal-print fragments bonded to mutated locust biomass during the Final Resonance. Field recordings describe choirs of stolen voices - children, partners, fallen comrades - emanating from sealed substructures.\n\nThe Choir shifts vocal frequency the moment a counter-signal is broadcast, defeating most acoustic countermeasures. Doctrine therefore mandates High-Intensity Suppression: incendiary saturation before the swarm completes its adaptive cycle. All encounters are designated Code Black.\n\n[L3+]Identified Fracture Point: the colonial nucleus collapses when exposed to a sustained 14.7 kHz Jewerlian counter-resonance for ≥ 9 seconds, provided the broadcast originates from at least three spatially separated emitters. Field teams holding L3+ clearance may requisition the MK-VII triad rig from Armory West. Any attempt below the three-emitter threshold has resulted in 100% operative loss in past trials (see incident dossiers HC-04 through HC-09).[/L3+]",
+    "fullDesc": "The Hollow Choir is not a single creature but a colonial intelligence formed when Jewerlian vocal-print fragments bonded to mutated locust biomass in the Reclamation years, when shrines raised after the Pact of Sharing were overrun between 2 and 14 YAR. Field recordings describe choirs of stolen voices - children, partners, fallen comrades - emanating from sealed substructures.\n\nThe Choir shifts vocal frequency the moment a counter-signal is broadcast, defeating most acoustic countermeasures. Doctrine therefore mandates High-Intensity Suppression: incendiary saturation before the swarm completes its adaptive cycle. All encounters are designated Code Black.\n\n[L3+]Identified Fracture Point: the colonial nucleus collapses when exposed to a sustained 14.7 kHz Jewerlian counter-resonance for ≥ 9 seconds, provided the broadcast originates from at least three spatially separated emitters. Field teams holding L3+ clearance may requisition the MK-VII triad rig from Armory West. Any attempt below the three-emitter threshold has resulted in 100% operative loss in past trials (see incident dossiers HC-04 through HC-09).[/L3+]",
     "docs": [],
     "meta": {
       "creator": "Dr. Vey",
@@ -111,11 +103,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -129,23 +121,15 @@
     "fieldNotes": [
       {
         "id": "fn-crea-002-01",
-        "title": "Hollow Choir Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-002-02",
-        "title": "Hollow Choir Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "The Voice in the Drain",
+        "body": "It used my sister's voice and got her laugh wrong. My sister laughs on the way in. I am writing that here because the next team will need something to check against."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-002-01",
-        "title": "Hollow Choir Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "When the Voices Stop",
+        "body": "The ruin went silent all at once as we changed frequency. In my experience silence is the part to run from. We left the lamps behind."
       }
     ]
   },
@@ -171,11 +155,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -189,23 +173,15 @@
     "fieldNotes": [
       {
         "id": "fn-crea-003-01",
-        "title": "Mossback Drifter Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-003-02",
-        "title": "Mossback Drifter Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Loading Order",
+        "body": "This one will carry four baskets, or three and a child. It decides which. The handler says that arguing is allowed but does not help."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-003-01",
-        "title": "Mossback Drifter Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Cleaner Air Behind It",
+        "body": "Dust readings fell by a third in the shed after a Drifter slept there. The crew has begun leaving the door open for it and calling this ventilation."
       }
     ]
   },
@@ -218,7 +194,7 @@
     "thumbnail": "",
     "accentColor": "#EAB308",
     "shortDesc": "A dormant crystalline construct that amplifies Gemosphere energy when properly attuned, repurposed by Morneven as a power source.",
-    "fullDesc": "The Resonant Vessel is not a living entity in the traditional sense, but rather a crystalline formation that emerged when concentrated Gemosphere deposits fused with decayed Jewerlian machinery. Unlike hostile anomalies, the Vessel exhibits a symbiotic relationship with controlled energy fields - it absorbs ambient resonance and redirects it in stable, harvestable pulses.\n\nMorneven Institute Directive: Vessels are designated as Strategic Assets under Protocol CATALYST-7. Field teams are authorized to locate, secure, and transport intact specimens to Institute facilities for integration into power generation systems. Destruction is prohibited without Executive override. All Vessels are logged as renewable resource nodes rather than threats.",
+    "fullDesc": "The Resonant Vessel is not a living entity in the traditional sense, but rather a crystalline formation that emerged when concentrated Gemosphere deposits fused with Jewerlian machinery abandoned in the Reclamation years, between 2 and 14 YAR. Unlike hostile anomalies, the Vessel exhibits a symbiotic relationship with controlled energy fields - it absorbs ambient resonance and redirects it in stable, harvestable pulses.\n\nMorneven Institute Directive: Vessels are designated as Strategic Assets under Protocol CATALYST-7. Field teams are authorized to locate, secure, and transport intact specimens to Institute facilities for integration into power generation systems. Destruction is prohibited without Executive override. All Vessels are logged as renewable resource nodes rather than threats.",
     "docs": [],
     "meta": {
       "creator": "Dr. Vey",
@@ -231,11 +207,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -249,23 +225,15 @@
     "fieldNotes": [
       {
         "id": "fn-crea-004-01",
-        "title": "Resonant Vessel Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-004-02",
-        "title": "Resonant Vessel Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Resting Pulse",
+        "body": "The Vessel gives a slow pulse, a little under one a minute. It quickened when we carried in the lamps and settled again when we sat down."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-004-01",
-        "title": "Resonant Vessel Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "The Old Workshop",
+        "body": "It had grown around a bench, with somebody's tools still laid out in order. The team catalogued the tools first. That was not in the plan and nobody minded."
       }
     ]
   },
@@ -278,7 +246,7 @@
     "thumbnail": "",
     "accentColor": "#7A2A2A",
     "shortDesc": "A self-propagating energy phenomenon that consumes all matter and energy in its radius, expanding exponentially if left unchecked.",
-    "fullDesc": "Annihilation Pattern Theta represents the absolute failure category of the GEC system - an entity that cannot be contained, negotiated with, or weaponized. It manifests as a geometric void approximately 3 meters in diameter, surrounded by a corona of inverted light. Anything crossing its event horizon - matter, energy, even Gemosphere resonance - ceases to exist.\n\nMorneven Doctrine is explicit: Singularity-class entities are Existential Threats requiring Immediate Neutralization. All available resources, including tactical nuclear assets and Fracture-Point teams, are authorized for deployment. Theta's containment zone is maintained by a perpetual bombardment of counter-resonance fields at the cost of 12 Institute operatives per quarter. If containment fails, Gemora's eastern hemisphere will be uninhabitable within 72 hours.",
+    "fullDesc": "Annihilation Pattern Theta represents the absolute failure category of the GEC system - an entity that cannot be eliminated, negotiated with, or weaponized. It manifests as a geometric void approximately 3 meters in diameter, surrounded by a corona of inverted light. Anything crossing its event horizon - matter, energy, even Gemosphere resonance - ceases to exist.\n\nMorneven Doctrine rejects containment, and Theta is its single official exception. It has no known Fracture Point and cannot currently be destroyed, so the standing order is to hold it where it is until a method is found. All available resources are authorized for that purpose. A perpetual bombardment of counter-resonance fields keeps the void from growing, watched from twelve posts that change crews every quarter. If the field fails, Gemora's eastern hemisphere will be uninhabitable within 72 hours.",
     "docs": [],
     "meta": {
       "creator": "Dr. Vey",
@@ -291,11 +259,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -309,23 +277,15 @@
     "fieldNotes": [
       {
         "id": "fn-crea-005-01",
-        "title": "Annihilation Pattern Theta Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-005-02",
-        "title": "Annihilation Pattern Theta Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Through the Long Glass",
+        "body": "From the approved distance it looks like a place where the picture has been cut out. The eye keeps trying to fill it in. We take turns so that nobody looks for longer than a minute."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-005-01",
-        "title": "Annihilation Pattern Theta Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "The Edge Held",
+        "body": "The corona touched the same marker stone as last quarter and went no further. Twelve names were signed out and twelve new ones signed in. The stone has been given a coat of white paint."
       }
     ]
   },
@@ -351,11 +311,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -369,23 +329,15 @@
     "fieldNotes": [
       {
         "id": "fn-crea-006-01",
-        "title": "Echo Remnant Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-006-02",
-        "title": "Echo Remnant Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Dust in a Jar",
+        "body": "Labeled, weighed, sealed. It still glows a little if the room is dark. The clerk who shelves them says good night when she turns off the lamp."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-006-01",
-        "title": "Echo Remnant Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Birds Came Back",
+        "body": "Larks were nesting in the scorched ring around the marker. File closed, as the protocol says. I added the larks in pencil."
       }
     ]
   },
@@ -411,11 +363,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -429,23 +381,15 @@
     "fieldNotes": [
       {
         "id": "fn-crea-007-01",
-        "title": "Tideglass Leviathan Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-007-02",
-        "title": "Tideglass Leviathan Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Forty-One Returns",
+        "body": "The sonar gave forty-one whales in a line. There was one of it. The pilot turned the set off, and we went by the smell of cold water until it had passed."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-007-01",
-        "title": "Tideglass Leviathan Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "It Changed Course",
+        "body": "It bore a few degrees away from the hospital boat and then came back to its line. The captain has asked us not to make too much of this. We are not making too much of it."
       }
     ]
   },
@@ -471,11 +415,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -489,23 +433,15 @@
     "fieldNotes": [
       {
         "id": "fn-crea-008-01",
-        "title": "Pale Surveyor Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-008-02",
-        "title": "Pale Surveyor Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Third Question",
+        "body": "It had the walk exactly right, even the bad knee. It stood at the third question for as long as a person would, and then a little longer. That was how we knew."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-008-01",
-        "title": "Pale Surveyor Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "What It Leaves Behind",
+        "body": "There were footprints up to the gate in a dead man's stride. We told his family only that he had not been forgotten out there."
       }
     ]
   },
@@ -531,11 +467,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -549,23 +485,15 @@
     "fieldNotes": [
       {
         "id": "fn-crea-009-01",
-        "title": "Lantern Moth Bloom Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-009-02",
-        "title": "Lantern Moth Bloom Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Hoods On, Lamps Off",
+        "body": "The bloom came through at ten and took most of an hour. The switch house was sealed in time. Two mechanics stayed out to watch and have been sneezing gold since."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-009-01",
-        "title": "Lantern Moth Bloom Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "After the Bloom",
+        "body": "Crystal growth on the north fence was brittle enough in the morning to brush off with a broom. We used the broom."
       }
     ]
   },
@@ -591,11 +519,11 @@
       "team": [
         "Field Survey Team"
       ],
-      "projectName": "Bio-Containment",
-      "startedAt": "Bestiarum Gemora",
-      "completedAt": "2025-04-22",
+      "projectName": "Bestiarum Gemora",
+      "startedAt": "2025-04-22",
+      "completedAt": "2025-06-30",
       "approvedAt": "2025-06-30",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -609,24 +537,81 @@
     "fieldNotes": [
       {
         "id": "fn-crea-010-01",
-        "title": "Heliograph Spire Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-crea-010-02",
-        "title": "Heliograph Spire Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Finding the Edge of the Beam",
+        "body": "The cloth dried at eleven paces and stayed wet at twelve. We put a stake at fifteen, painted it red, and had lunch at thirty."
       }
     ],
     "observations": [
       {
         "id": "ob-crea-010-01",
-        "title": "Heliograph Spire Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Slow Growth",
+        "body": "Height gained since the last visit: the width of a thumb. The herder's grandmother remembers it as something she could step over."
       }
     ]
+  },
+  {
+    "id": "crea-011",
+    "name": "The Voidborn",
+    "classification": "Metamorphic",
+    "dangerLevel": 4,
+    "habitat": "Thin leylines, chiefly along the Eastern Border",
+    "accentColor": "#5B4B8A",
+    "thumbnail": "",
+    "headerImage": "",
+    "shortDesc": "Dark, rough-shaped intruders that gather where leylines run thin and settle over anything that gives off warmth, sound or signal.",
+    "fullDesc": "The Voidborn are among the names that come up most often in Morneven's border reports, and among the least often seen. The archive uses the word for a family rather than a single animal. What its members share is a signature: a steady drop in leyline energy, as if somebody had opened a door in the ground and left it open. The body that follows is dark, roughly made, and not the same twice.\n\nThey do not hunt in the usual sense. A Voidborn settles over whatever is giving off warmth, sound or signal, and stays until it stops. The livestock go quiet first. Then the radio does. A settlement that has had a warning loses a night's sleep and a few lamps. A settlement that has not may lose a great deal more.\n\n -  WHERE THEY COME FROM - \nNobody has proved it. The first confirmed sighting dates from the Reclamation years, and the people who reported it were not believed until there was a second. Researchers think a thin leyline can part a little, in the same way that the great Void Rifts lie open between planetary systems, and that something comes through. The Archive Corps files this as the likely explanation. It does not file it as the answer.\n\n -  HOW THEY ARE KEPT OUT - \nLiving leylines turn them away. The trees of the Verdant Hollows are the best defense on record, and no Voidborn has been seen inside that forest. Elsewhere the work falls to the Voidborn Anomaly Scanner, which reads the signature from up to 500 kilometers off and gives a district time to act. The order that goes out is short: lamps low, radios off, doors shut, stay together. When the scanner clears, a bell is rung, because by then nobody trusts a radio.\n\nGEC files most Voidborn as Metamorphic. If one has to be engaged, it is met with High-Intensity Suppression before it can change shape. Field would rather the lamps had gone out in time.\n\n -  THE EASTERN BORDER - \nIncursions have always been heaviest along the Eastern Border. Operation Nightfall was drawn up to stop them with a barrier of weaponized leylines, and in 63 YAR it was canceled after the settlements whose ground it needed had been asked. They settled on something slower with the Long Relay: shared watches, open shelters, and a promise that a warning sent by one is passed on by all. The Voidborn still come. There are fewer people in the way when they do.",
+    "skills": [],
+    "traits": [
+      "Formless",
+      "Drawn to signal",
+      "Patient"
+    ],
+    "instincts": [
+      "Settle over warmth",
+      "Follow a radio carrier",
+      "Leave when the source stops"
+    ],
+    "aversions": [
+      "Living leylines",
+      "Verdant Hollows trees",
+      "Darkened, silent houses"
+    ],
+    "fieldNotes": [
+      {
+        "id": "fn-crea-011-01",
+        "title": "The Bell Afterward",
+        "body": "Contact at dusk, clear by four. We sat in the shelter with the lamps out and the radio in a biscuit tin. When the bell went a small boy asked if we could do it again tomorrow. His mother said no."
+      }
+    ],
+    "observations": [
+      {
+        "id": "ob-crea-011-01",
+        "title": "Where It Had Been",
+        "body": "It had settled over the pump house until the pump ran down, and then it left. The metal was cold enough to stick to a glove. The dog that lives there came out from under the porch an hour later, unhurt and very offended."
+      }
+    ],
+    "meta": {
+      "team": "Bio-Research",
+      "owner": "Bio-Research",
+      "creator": "Dr. Vey",
+      "license": "Morneven Internal Canon License",
+      "designer": "Concept Artist Kiri",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Bestiarum Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
   }
 ]

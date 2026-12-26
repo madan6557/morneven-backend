@@ -61,7 +61,7 @@
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -75,23 +75,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-001-01",
-        "title": "Nexus Drive Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-001-02",
-        "title": "Nexus Drive Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "The Note It Holds",
+        "body": "At rest the drive sounds like a glass that someone has just stopped touching. The operator asked us to stop humming along. We had not known that we were."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-001-01",
-        "title": "Nexus Drive Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Empty Seat, Warm",
+        "body": "Jewerlian operators rest for a full day after a harmonic test. Tea is left outside the door. The cup always comes back washed."
       }
     ]
   },
@@ -118,11 +110,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Project Aethon",
+      "projectName": "Field Sidearm Program",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -136,23 +128,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-002-01",
-        "title": "Ashford Repeater Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-002-02",
-        "title": "Ashford Repeater Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Two Hundred and Three",
+        "body": "Rated for about two hundred shots. This one gave two hundred and three and then a small apologetic click. The grip is worn exactly where a thumb goes."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-002-01",
-        "title": "Ashford Repeater Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Lowest Setting",
+        "body": "Over half the Repeaters returned for service were last set to stun. The armorer keeps a tally on the wall and is quietly proud of it."
       }
     ]
   },
@@ -179,11 +163,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Project Aethon",
+      "projectName": "Voidborn Watch",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -197,23 +181,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-003-01",
-        "title": "Voidborn Anomaly Scanner Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-003-02",
-        "title": "Voidborn Anomaly Scanner Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Swept at Midnight",
+        "body": "One contact at the limit of range, moving away. The district was told to dim its lamps for an hour. They did it in four minutes, and somebody played an accordion in the dark."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-003-01",
-        "title": "Voidborn Anomaly Scanner Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "A Drift That Was Not",
+        "body": "Unit nineteen reported a weak contact every evening at supper. It was the bakery oven. The scanner has been moved, and the bakery sends bread to the crew."
       }
     ]
   },
@@ -245,11 +221,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Project Aethon",
+      "projectName": "Solar's Lens",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -263,23 +239,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-004-01",
-        "title": "Solar's Lens Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-004-02",
-        "title": "Solar's Lens Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Polishing Day",
+        "body": "Automated cleaning finished on time. No operator was present and none was needed. The report has a box for \"remarks\" that has been empty for fifty years."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-004-01",
-        "title": "Solar's Lens Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "What It Is Not",
+        "body": "Visitors look for a trigger. There is none. Staff have found it is easiest to hand them a magnifying glass and wait."
       }
     ]
   },
@@ -300,11 +268,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "MK-VII Frame",
+      "projectName": "Stellar Pass Charter",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -318,23 +286,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-005-01",
-        "title": "Stellar Pass Token Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-005-02",
-        "title": "Stellar Pass Token Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Presented at Gate Two",
+        "body": "Pass shown upside down, with jam on it. Valid. The gate opened before I had finished reading, as it does."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-005-01",
-        "title": "Stellar Pass Token Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Doors She Does Not Use",
+        "body": "She has clearance for every vault in the building and has opened perhaps four. She prefers windows. Facilities now leaves one on the latch."
       }
     ]
   },
@@ -365,7 +325,7 @@
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -379,23 +339,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-006-01",
-        "title": "Triad Resonance Rig MK-VII Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-006-02",
-        "title": "Triad Resonance Rig MK-VII Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Three Points, Paced Out",
+        "body": "We drilled the triangle until we could set it in the dark. The rule is that nobody switches on until all three have said their own name out loud."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-006-01",
-        "title": "Triad Resonance Rig MK-VII Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Case Condition",
+        "body": "The foam in the third emitter case is more worn than in the others. It is the one they carry back first."
       }
     ]
   },
@@ -405,7 +357,7 @@
     "category": "Communication Network",
     "thumbnail": "",
     "shortDesc": "Gemosphere-piggybacked comms mesh that uses violet-dawn refraction events as a daily signal floor.",
-    "fullDesc": "The Violet Veil is the Institute's primary low-bandwidth communications backbone outside the Citadel grid. It piggybacks on the daily violet-dawn refraction event in the Gemosphere to maintain a planet-wide signal floor that cannot be jammed by terrestrial means.\n\nThroughput is modest - text and short audio only - but coverage is total. Every Morneven outpost from the Verdant Hollows to the Forbidden Sectors maintains at least one Veil terminal. The protocol is the standing fallback when conventional comms degrade.",
+    "fullDesc": "The Violet Veil Comm Mesh is the Institute's primary low-bandwidth communications backbone outside the headquarters grid. It rides on the Violet Veil, the protective net around the settled territories, and piggybacks on the daily violet-dawn refraction event in the Gemosphere to maintain a planet-wide signal floor that cannot be jammed by terrestrial means.\n\nThroughput is modest - text and short audio only - but coverage is total. Every Morneven outpost from the Verdant Hollows to the Forbidden Sectors maintains at least one Veil terminal. The protocol is the standing fallback when conventional comms degrade.",
     "docs": [],
     "meta": {
       "creator": "Eng. Rho-7",
@@ -416,11 +368,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "MK-VII Frame",
+      "projectName": "Echo Relay Network",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -434,23 +386,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-007-01",
-        "title": "Violet Veil Comm Mesh Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-007-02",
-        "title": "Violet Veil Comm Mesh Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Morning Floor",
+        "body": "Signal rose with the light at every station from the coast to the tundra. The first message of the day was a weather reading. The second was a recipe."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-007-01",
-        "title": "Violet Veil Comm Mesh Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Room for a Few Words",
+        "body": "Operators who learn on the Mesh write short letters all their lives. One wedding invitation in the file reads \"Spring. Bring a chair.\""
       }
     ]
   },
@@ -471,11 +415,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "MK-VII Frame",
+      "projectName": "Fracture-Point Research",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -489,23 +433,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-008-01",
-        "title": "Fracture-Point Analyzer FA-3 Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-008-02",
-        "title": "Fracture-Point Analyzer FA-3 Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Heat on Glass",
+        "body": "The map settled on the throat plate after nine seconds. The spotter had already pointed there. She was allowed to say so once."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-008-01",
-        "title": "Fracture-Point Analyzer FA-3 Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Battery Side Down",
+        "body": "It reads two points high if set down on warm stone. This is now written on the case in three languages and one drawing of a lizard."
       }
     ]
   },
@@ -532,11 +468,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Echo Relay Network",
+      "projectName": "ECLIPSE Systems Integration",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -550,23 +486,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-012-01",
-        "title": "RAIL-H100 Stormpiercer Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-012-02",
-        "title": "RAIL-H100 Stormpiercer Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Sound, Late",
+        "body": "The target board had a hole in it. We looked at the hole. Then the noise came over the hill. We have moved the benches further back."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-012-01",
-        "title": "RAIL-H100 Stormpiercer Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Barrel Wear, Even",
+        "body": "Wear is even along the full length, which the drawings predicted to the second decimal. The note in the margin says \"good\". It is the longest praise on file from that desk."
       }
     ]
   },
@@ -593,11 +521,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Worldshard Engine",
+      "projectName": "ECLIPSE Systems Integration",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -611,23 +539,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-013-01",
-        "title": "PL-G3 Neon Reaper Pulse Gun Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-013-02",
-        "title": "PL-G3 Neon Reaper Pulse Gun Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Range Notes, Wet Day",
+        "body": "Rain turned to steam a hand's width from the barrel. The cut on the test block was clean and dry. We logged the smell as \"kettle\"."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-013-01",
-        "title": "PL-G3 Neon Reaper Pulse Gun Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "On Using Less of It",
+        "body": "The crews who like it best fire it least. A short burst does the work and leaves the feed cool enough to touch."
       }
     ]
   },
@@ -654,11 +574,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Worldshard Engine",
+      "projectName": "ECLIPSE Systems Integration",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -672,23 +592,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-014-01",
-        "title": "X-L4 Sol-Aether Laser Array Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-014-02",
-        "title": "X-L4 Sol-Aether Laser Array Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "A Line on the Far Wall",
+        "body": "The beam cut the string and left the bell. We tried again with a thinner string. The bell has still not been rung."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-014-01",
-        "title": "X-L4 Sol-Aether Laser Array Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Birds on the Approach",
+        "body": "Gulls were crossing the lane, so we waited. The array holds a charge for as long as it is asked to. That was the most useful thing we learned today."
       }
     ]
   },
@@ -715,11 +627,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Worldshard Engine",
+      "projectName": "ECLIPSE Systems Integration",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -733,23 +645,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-015-01",
-        "title": "AGM-32 Goshawk Guided Missile Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-015-02",
-        "title": "AGM-32 Goshawk Guided Missile Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "It Lost Interest",
+        "body": "The seeker followed a frightened scent for two kilometers and let go when the animal calmed. The test was marked a failure. Two of us asked for that to be reviewed."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-015-01",
-        "title": "AGM-32 Goshawk Guided Missile Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Storage Advice",
+        "body": "Do not store beside the canteen. The sensors run warm on days when there is curry."
       }
     ]
   },
@@ -776,11 +680,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Worldshard Engine",
+      "projectName": "ECLIPSE Systems Integration",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -794,23 +698,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-016-01",
-        "title": "HS-16 Swarm Homing Missile Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-016-02",
-        "title": "HS-16 Swarm Homing Missile Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Sixteen, Counted Twice",
+        "body": "Sixteen out, sixteen spent, none left in the grass. We walked the field in a line until dark all the same, because children fly kites there."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-016-01",
-        "title": "HS-16 Swarm Homing Missile Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "After the Swarm",
+        "body": "The parasites were gone and the hive bees in the next field were not. The spacing had been set by someone who had asked where the bees were."
       }
     ]
   },
@@ -837,11 +733,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Worldshard Engine",
+      "projectName": "ECLIPSE Systems Integration",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -855,23 +751,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-017-01",
-        "title": "HX-01 Molten Javelin Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-017-02",
-        "title": "HX-01 Molten Javelin Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Never Fired in Practice",
+        "body": "We load it, check it and unload it. The case has a handle on each end so that it can never be carried by one person deciding alone."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-017-01",
-        "title": "HX-01 Molten Javelin Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Weight of It",
+        "body": "New crews go quiet when they lift it. The old ones let them, and then show them how to put it down."
       }
     ]
   },
@@ -898,11 +786,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Echo Relay Network",
+      "projectName": "ECLIPSE Systems Integration",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -916,23 +804,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-009-01",
-        "title": "AREX-V4 Aetherium Core Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-009-02",
-        "title": "AREX-V4 Aetherium Core Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Bench Start, Cold Morning",
+        "body": "The core came up even on the second try. The first was us. Frost melted off the hangar windows in the shape of a circle."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-009-01",
-        "title": "AREX-V4 Aetherium Core Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Standing Near It",
+        "body": "The hair on your arms leans toward the housing. Rho-7 has taped a line on the floor where this stops being interesting and starts being a reason to leave."
       }
     ]
   },
@@ -959,11 +839,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Echo Relay Network",
+      "projectName": "ECLIPSE Systems Integration",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -977,23 +857,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-010-01",
-        "title": "Integrated Litho Forge (ILF-Mobile) Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-010-02",
-        "title": "Integrated Litho Forge (ILF-Mobile) Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Printed in Flight",
+        "body": "One panel replaced at altitude, still warm when we opened the bay. The grain runs the wrong way and it is stronger than the original. We have left it in."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-010-01",
-        "title": "Integrated Litho Forge (ILF-Mobile) Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "What Goes in the Hopper",
+        "body": "The forge accepts swarf, broken tools and, on one occasion, a sandwich tin. It made a serviceable bolt out of the tin. We ask that this not be repeated."
       }
     ]
   },
@@ -1020,11 +892,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Echo Relay Network",
+      "projectName": "ECLIPSE Systems Integration",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -1038,23 +910,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-011-01",
-        "title": "Authority Maneuver System (AMS) Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-011-02",
-        "title": "Authority Maneuver System (AMS) Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Null-Gravity, First Hour",
+        "body": "The pilot stopped in the air, turned around and looked at us. Then she waved. We had prepared several questions and forgot them all."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-011-01",
-        "title": "Authority Maneuver System (AMS) Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "What the Body Expects",
+        "body": "Pilots lean into turns that are not there for about a week after training. The canteen has been asked to use heavier cups."
       }
     ]
   },
@@ -1075,11 +939,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Worldshard Engine",
+      "projectName": "Stellar Pass Charter",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -1093,38 +957,30 @@
     "fieldNotes": [
       {
         "id": "fn-tech-018-01",
-        "title": "Stellar Companion Pass Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-018-02",
-        "title": "Stellar Companion Pass Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Presented at Gate Two, Properly",
+        "body": "Pass shown the right way up, in a small embroidered sleeve. I said \"Lady Sora\" and was told that my posture had improved."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-018-01",
-        "title": "Stellar Companion Pass Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Paired Entries",
+        "body": "The two passes appear in the log a few seconds apart. When only one of them does, the gate staff look up."
       }
     ]
   },
   {
     "id": "tech-019",
-    "name": "Amethys Frame",
+    "name": "Tidewright Frame",
     "category": "Exo-Frame Platform",
     "thumbnail": "",
     "shortDesc": "Modular exo-frame designed for Jewerlian liquid-manipulators operating outside coastal zones.",
-    "fullDesc": "The Amethys Frame is a modular exo-frame developed by ENG Division to extend the operational envelope of Jewerlian liquid-manipulators away from natural water sources. Each frame carries a sealed reserve of Worldshard-treated brine that the wearer can shape into focused jets, shields, or restraints without depleting local moisture. The frame is named after the violet sheen of its primary plating, which is grown from cultured ametys-grade alloy.\n\nThe Amethys Frame is currently issued to a single non-personnel asset: Marine, on a strictly opt-in basis for surface escort duty. Logistics units must never request the frame on her behalf - it is staged at the Coral Reach forward depot and only handed off if Marine herself signals readiness.\n\n[L3+ track=mechanic]Engineering note: the brine reservoir uses a 0.7 GHz harmonic seal tuned to Jewerlian biosignatures. Tampering with the seal voids the resonance and renders the frame inert within 90 seconds. Service rotations are authorised by ENG L4 and logged under MOR-AMF-02.[/L3+]",
+    "fullDesc": "The Tidewright Frame is a modular exo-frame developed by ENG Division to extend the operational envelope of Jewerlian liquid-manipulators away from natural water sources. Each frame carries a sealed reserve of Worldshard-treated brine that the wearer can shape into focused jets, shields, or restraints without depleting local moisture. A tidewright is the person who mends boats between one tide and the next. The primary plating has a violet sheen and is grown from cultured ametys-grade alloy.\n\nThe Tidewright Frame is currently issued to a single non-personnel asset: Marine, on a strictly opt-in basis for surface escort duty. Logistics units must never request the frame on her behalf - it is staged at the Coral Reach forward depot, on the outer reef of Saltspire Haven, and only handed off if Marine herself signals readiness.\n\n[L3+ track=mechanic]Engineering note: the brine reservoir uses a 0.7 GHz harmonic seal tuned to Jewerlian biosignatures. Tampering with the seal voids the resonance and renders the frame inert within 90 seconds. Service rotations are authorised by ENG L4 and logged under MOR-AMF-02.[/L3+]",
     "docs": [
       {
         "type": "image",
         "url": "",
-        "caption": "Amethys Frame plating sample"
+        "caption": "Tidewright Frame plating sample"
       }
     ],
     "meta": {
@@ -1136,11 +992,11 @@
         "Analyst Mira"
       ],
       "team": "Engineering",
-      "projectName": "Worldshard Engine",
+      "projectName": "Tidewright Frame",
       "startedAt": "2025-03-01",
       "completedAt": "2026-04-15",
       "approvedAt": "2025-04-12",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -1154,23 +1010,15 @@
     "fieldNotes": [
       {
         "id": "fn-tech-019-01",
-        "title": "Amethys Frame Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-tech-019-02",
-        "title": "Amethys Frame Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Depot Check, Spring",
+        "body": "Plating clean, brine reserve full, seal sound. The frame faces the water, because it was turned that way when we came in and we thought it better to leave it."
       }
     ],
     "observations": [
       {
         "id": "ob-tech-019-01",
-        "title": "Amethys Frame Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Salt on the Grip",
+        "body": "There is fresh salt on the grip after most storms. The depot is dry. We wipe it down and make no entry, apart from this one."
       }
     ]
   },
@@ -1302,7 +1150,7 @@
       "startedAt": "Ongoing",
       "completedAt": "Ongoing",
       "approvedAt": "2026-05-15",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
