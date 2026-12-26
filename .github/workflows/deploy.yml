@@ -89,20 +89,6 @@ jobs:
           echo "IMMUTABLE_IMAGE=${DIGEST}"
           echo "### Published GHCR Image" >> "$GITHUB_STEP_SUMMARY"
           echo "\`${DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"
-      - name: Export runtime image
-        if: github.event_name == 'push'
-        run: |
-          docker save "morneven/backend:git-$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/morneven-backend-linux-amd64.tar.gz"
-          (cd "$RUNNER_TEMP" && sha256sum morneven-backend-linux-amd64.tar.gz > SHA256SUMS)
-      - name: Upload deployment artifact
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-deployment
-          path: |
-            ${{ runner.temp }}/morneven-backend-linux-amd64.tar.gz
-            ${{ runner.temp }}/SHA256SUMS
-          if-no-files-found: error
 
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -110,16 +96,29 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      packages: read
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Login to GHCR
+        uses: docker/login-action@v3
         with:
-          name: backend-deployment
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Actions artifacts of a private repository use the account's small storage
+      # allowance, so the release takes the image from GHCR instead.
+      - name: Export the published image
+        run: |
+          IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]'):sha-${GITHUB_SHA:0:12}"
+          set -o pipefail
+          docker pull "$IMAGE"
+          docker tag "$IMAGE" "morneven/backend:git-$GITHUB_SHA"
+          docker save "morneven/backend:git-$GITHUB_SHA" | gzip -1 > morneven-backend-linux-amd64.tar.gz
+          sha256sum morneven-backend-linux-amd64.tar.gz > SHA256SUMS
       - name: Publish artifacts for the commit
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          sha256sum --check SHA256SUMS
           tag="deploy-$GITHUB_SHA"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" --clobber morneven-backend-linux-amd64.tar.gz SHA256SUMS
