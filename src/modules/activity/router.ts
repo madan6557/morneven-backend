@@ -5,6 +5,7 @@ import { prisma } from '../../config/prisma.js';
 import { fail, ok } from '../../utils/response.js';
 import { getSearchQuery, paginated, parsePagination } from '../../utils/pagination.js';
 import { publicAuthor, dateOnly, entityTypeToCategory, serializeDiscussionComments } from '../../utils/serializers.js';
+import { readableMatches } from '../../utils/restricted-lore.js';
 import { emptyMetric, loadContentMetrics, metricFor } from '../../utils/content-metrics.js';
 
 export const activityRouter = Router();
@@ -193,7 +194,7 @@ const formatVisitBucketLabel = (date: Date, bucket: VisitBucket) => {
 };
 
 const loadContentDetail = async (entityType: ContentEntityType, entityId: string) => {
-  const [row] = await loadContentRows(entityType, '', entityId);
+  const [row] = await loadContentRows(entityType, '', 0, entityId);
   if (!row) return null;
 
   const key = { entityType, entityId };
@@ -245,7 +246,7 @@ const countDiscussionItems = async () => {
   return comments + replies;
 };
 
-const loadContentRows = async (category: ContentEntityType | 'all', rawQuery: string, entityId?: string) => {
+const loadContentRows = async (category: ContentEntityType | 'all', rawQuery: string, readerLevel: number, entityId?: string) => {
   const q = rawQuery.trim().slice(0, 100);
   const entityTypes = category === 'all' ? contentEntityTypes : [category];
   const rows: Array<{
@@ -290,6 +291,11 @@ const loadContentRows = async (category: ContentEntityType | 'all', rawQuery: st
 
   const loreTypes = entityTypes.filter((type) => type !== EntityType.gallery);
   if (loreTypes.length) {
+    const readableIds = q
+      ? readableMatches(await prisma.loreItem.findMany({
+          where: { category: { in: loreTypes }, fullDesc: { contains: q, mode: 'insensitive' } }, select: { id: true, fullDesc: true }
+        }), q, readerLevel)
+      : [];
     const lore = await prisma.loreItem.findMany({
       where: {
         id: entityId,
@@ -300,7 +306,7 @@ const loadContentRows = async (category: ContentEntityType | 'all', rawQuery: st
                 { name: { contains: q, mode: 'insensitive' } },
                 { type: { contains: q, mode: 'insensitive' } },
                 { shortDesc: { contains: q, mode: 'insensitive' } },
-                { fullDesc: { contains: q, mode: 'insensitive' } }
+                { id: { in: readableIds } }
               ]
             }
           : {})
@@ -334,7 +340,7 @@ activityRouter.get('/overview', auth, async (req, res) => {
     prisma.loreItem.count(),
     prisma.contentMetric.findMany({ where: { entityType: { in: [...contentEntityTypes] } } }),
     countDiscussionItems(),
-    loadContentRows('all', '')
+    loadContentRows('all', '', 0)
   ]);
 
   const totals = metrics.reduce(
@@ -418,7 +424,7 @@ activityRouter.get('/visits', auth, async (req, res) => {
       },
       orderBy: { bucketStart: 'asc' }
     }),
-    loadContentRows(category, '')
+    loadContentRows(category, '', 0)
   ]);
 
   const buckets = Array.from({ length: config.bucketCount }, (_, index) => addBucket(startBucket, config.bucketMs, index));
@@ -506,7 +512,7 @@ activityRouter.get('/content', auth, async (req, res) => {
   const order = req.query.order === 'asc' ? 'asc' : 'desc';
   const q = getSearchQuery(req);
   const { page, pageSize } = parsePagination(req, { pageSize: 24, maxPageSize: 100 });
-  const rows = await loadContentRows(category, q);
+  const rows = await loadContentRows(category, q, req.user!.level);
   const keys = rows.map((item) => ({ entityType: item.entityType, entityId: item.id }));
   const [metricMap, discussionMap] = await Promise.all([loadContentMetrics(keys), loadCommentCounts(keys)]);
 

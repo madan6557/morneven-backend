@@ -4,6 +4,7 @@ import { prisma } from '../../config/prisma.js';
 import { canWriteGallery, canWriteLore, canWriteProjects } from '../../middleware/auth.js';
 import type { AuthUser } from '../../types/auth.js';
 import { normalizeLoreMetadata, normalizeProjectMeta } from '../../utils/lore-contract.js';
+import { forReader, hasLockedNotice, LOCKED_COPY_MESSAGE } from '../../utils/restricted-lore.js';
 import { publicAuthor, categoryToEntityType, entityTypeToCategory, projectStatusFromApi, serializeGalleryItem, serializeLoreItem, serializeProject } from '../../utils/serializers.js';
 
 export type SyncMutation = {
@@ -214,10 +215,11 @@ const validateMutationRecord = (mutation: SyncMutation) => {
       ? ['title', 'caption']
       : ['shortDesc', 'fullDesc'];
   if (required.some((key) => !String(record[key] ?? '').trim())) throw new Error('Sync record is missing required fields.');
+  if (hasLockedNotice(record.fullDesc)) throw new Error(LOCKED_COPY_MESSAGE);
   if (mutation.entity === 'lore' && !String(record.name ?? record.title ?? '').trim()) throw new Error('Lore record needs a name or title.');
 };
 
-export async function bootstrapSnapshot() {
+export async function bootstrapSnapshot(readerLevel: number) {
   return prisma.$transaction(async (tx) => {
     const [cursorRow, projects, lore, gallery] = await Promise.all([
       tx.syncChange.aggregate({ _max: { sequence: true } }),
@@ -231,17 +233,17 @@ export async function bootstrapSnapshot() {
     const cursor = cursorRow._max.sequence?.toString() ?? '0';
     return {
       cursor,
-      projects: projects.map((item) => syncRecord(serializeProject(item))),
-      lore: lore.map((item) => syncRecord({ ...serializeLoreItem(item, docsByKey.get(`${item.category}:${item.id}`) ?? []), loreCategory: entityTypeToCategory(item.category) })),
+      projects: projects.map((item) => syncRecord(forReader(serializeProject(item), readerLevel))),
+      lore: lore.map((item) => syncRecord({ ...forReader(serializeLoreItem(item, docsByKey.get(`${item.category}:${item.id}`) ?? []), readerLevel), loreCategory: entityTypeToCategory(item.category) })),
       gallery: gallery.map((item) => syncRecord(serializeGalleryItem(item)))
     };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
-export async function listChanges(after: string, limit: number) {
+export async function listChanges(after: string, limit: number, readerLevel: number) {
   const cursor = BigInt(after || '0');
   const rows = await prisma.syncChange.findMany({ where: { sequence: { gt: cursor } }, orderBy: { sequence: 'asc' }, take: Math.min(Math.max(limit, 1), 500) });
-  const changes: SyncChangeDto[] = rows.map((row) => ({ sequence: row.sequence.toString(), entity: publicEntity(row.entity), id: row.entityId, action: row.action === SyncAction.delete ? 'delete' : 'upsert', record: row.record === null ? null : row.record }));
+  const changes: SyncChangeDto[] = rows.map((row) => ({ sequence: row.sequence.toString(), entity: publicEntity(row.entity), id: row.entityId, action: row.action === SyncAction.delete ? 'delete' : 'upsert', record: forReader(row.record, readerLevel) }));
   return { changes, nextCursor: changes.at(-1)?.sequence ?? (after || '0'), hasMore: rows.length === Math.min(Math.max(limit, 1), 500) };
 }
 
@@ -254,7 +256,7 @@ export async function pushChanges(user: AuthUser, clientId: string, mutations: S
     try {
       const prior = await prisma.syncChange.findUnique({ where: { operationId: mutation.opId } });
       if (prior) {
-        applied.push({ opId: mutation.opId, entity: mutation.entity, id: mutation.id, sequence: prior.sequence.toString(), record: prior.record === null ? null : prior.record });
+        applied.push({ opId: mutation.opId, entity: mutation.entity, id: mutation.id, sequence: prior.sequence.toString(), record: forReader(prior.record, user.level) });
         continue;
       }
       validateMutationRecord(mutation);
@@ -283,8 +285,8 @@ export async function pushChanges(user: AuthUser, clientId: string, mutations: S
         const change = await appendSyncChange(tx, { operationId: mutation.opId, clientId, entity: mutation.entity, id: mutation.id, action: mutation.action, record, actorId: user.id });
         return { kind: 'applied' as const, sequence: change.sequence.toString(), record };
       });
-      if (result.kind === 'conflict') conflicts.push({ opId: mutation.opId, entity: mutation.entity, id: mutation.id, serverSequence: result.sequence, serverRecord: result.record });
-      else applied.push({ opId: mutation.opId, entity: mutation.entity, id: mutation.id, sequence: result.sequence, record: result.record });
+      if (result.kind === 'conflict') conflicts.push({ opId: mutation.opId, entity: mutation.entity, id: mutation.id, serverSequence: result.sequence, serverRecord: forReader(result.record, user.level) });
+      else applied.push({ opId: mutation.opId, entity: mutation.entity, id: mutation.id, sequence: result.sequence, record: forReader(result.record, user.level) });
     } catch (error) {
       rejected.push({ opId: mutation.opId, reason: 'REJECTED', message: error instanceof Error ? error.message : 'Mutation rejected.' });
     }

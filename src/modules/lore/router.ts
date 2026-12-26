@@ -10,6 +10,7 @@ import { normalizeLoreMetadata } from '../../utils/lore-contract.js';
 import { getSearchQuery, paginated, parseIds, parsePagination } from '../../utils/pagination.js';
 import { fail, ok } from '../../utils/response.js';
 import { publicAuthor, categoryToEntityType, serializeDiscussionComments, serializeLoreItem } from '../../utils/serializers.js';
+import { forReader, hasLockedNotice, LOCKED_COPY_MESSAGE, readableMatches } from '../../utils/restricted-lore.js';
 import { cleanupUnreferencedStoragePaths, collectLoreStoragePathSet, diffStoragePaths } from '../../utils/storage-cleanup.js';
 import { appendSyncChange } from '../sync/service.js';
 import {
@@ -103,13 +104,16 @@ const respondWithLoreDetail = async (
   res: Parameters<typeof ok>[0],
   entityType: EntityType,
   id: string,
-  viewerId?: string
+  viewer: Express.Request['user']
 ) => {
   const detail = await loadLoreDetail(entityType, id);
   if (!detail) return fail(res, 404, 'Lore item not found', 'NOT_FOUND');
   const key = { entityType, entityId: id };
-  const [metrics, engagement] = await Promise.all([loadContentMetrics([key]), loadViewerEngagement([key], viewerId)]);
-  return ok(res, serializeLoreItem(detail.item, detail.docs, detail.discussions, metricFor(metrics, key), engagementFor(engagement, key)));
+  const [metrics, engagement] = await Promise.all([loadContentMetrics([key]), loadViewerEngagement([key], viewer!.id)]);
+  return ok(res, forReader(
+    serializeLoreItem(detail.item, detail.docs, detail.discussions, metricFor(metrics, key), engagementFor(engagement, key)),
+    viewer!.level
+  ));
 };
 
 loreRouter.get('/:category', auth, async (req, res) => {
@@ -121,6 +125,11 @@ loreRouter.get('/:category', auth, async (req, res) => {
   const q = getSearchQuery(req);
   const nameTraitSearch = entityType === EntityType.character && isNameTraitSearch(req.query.searchScope);
   const traitMatchedIds = nameTraitSearch ? await findTraitMatchedIds(entityType, q) : [];
+  const readableIds = q && !nameTraitSearch
+    ? readableMatches(await prisma.loreItem.findMany({
+        where: { category: entityType, fullDesc: { contains: q, mode: 'insensitive' } }, select: { id: true, fullDesc: true }
+      }), q, req.user!.level)
+    : [];
   const searchOr: Prisma.LoreItemWhereInput[] = nameTraitSearch
     ? [
         { name: { contains: q, mode: 'insensitive' } },
@@ -130,7 +139,7 @@ loreRouter.get('/:category', auth, async (req, res) => {
         { name: { contains: q, mode: 'insensitive' } },
         { type: { contains: q, mode: 'insensitive' } },
         { shortDesc: { contains: q, mode: 'insensitive' } },
-        { fullDesc: { contains: q, mode: 'insensitive' } }
+        { id: { in: readableIds } }
       ];
   const where: Prisma.LoreItemWhereInput = {
     category: entityType,
@@ -158,13 +167,13 @@ loreRouter.get('/:category', auth, async (req, res) => {
     res,
     paginated(
       items.map((item) =>
-        serializeLoreItem(
+        forReader(serializeLoreItem(
           item,
           docs.get(`${item.category}:${item.id}`) ?? [],
           undefined,
           metricFor(metrics, { entityType: item.category, entityId: item.id }),
           engagementFor(engagement, { entityType: item.category, entityId: item.id })
-        )
+        ), req.user!.level)
       ),
       page,
       pageSize,
@@ -179,7 +188,7 @@ loreRouter.get('/:category/:id', auth, async (req, res) => {
   const target = await prisma.loreItem.findFirst({ where: { id: req.params.id, category: entityType }, select: { id: true } });
   if (!target) return fail(res, 404, 'Lore item not found', 'NOT_FOUND');
   await recordContentView(entityType, req.params.id, viewIdentityFromRequest(req));
-  return respondWithLoreDetail(res, entityType, req.params.id, req.user?.id);
+  return respondWithLoreDetail(res, entityType, req.params.id, req.user);
 });
 
 loreRouter.post('/:category/:id/star', auth, interactionRoute(async (req, res) => {
@@ -245,13 +254,14 @@ loreRouter.post('/:category', auth, async (req, res) => {
   });
 
   const entityDocs = await prisma.entityDoc.findMany({ where: { entityType, entityId: created.id } });
-  return res.status(201).json({ success: true, data: serializeLoreItem(created, entityDocs) });
+  return res.status(201).json({ success: true, data: forReader(serializeLoreItem(created, entityDocs), req.user!.level) });
 });
 
 loreRouter.put('/:category/:id', auth, async (req, res) => {
   const entityType = resolveCategory(req.params.category);
   if (!entityType) return fail(res, 400, 'Unsupported lore category', 'BAD_REQUEST');
   if (!canWriteLore(req.user!, req.params.category)) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
+  if (hasLockedNotice(req.body.fullDesc)) return fail(res, 409, LOCKED_COPY_MESSAGE, 'LOCKED_COPY');
 
   const existing = await prisma.loreItem.findFirst({ where: { id: req.params.id, category: entityType } });
   if (!existing) return fail(res, 404, 'Lore item not found', 'NOT_FOUND');
@@ -295,7 +305,7 @@ loreRouter.put('/:category/:id', auth, async (req, res) => {
 
   const detail = await loadLoreDetail(entityType, updated.id);
   await cleanupUnreferencedStoragePaths(diffStoragePaths(previousPaths, collectLoreStoragePathSet(detail!.item, detail!.docs)));
-  return ok(res, serializeLoreItem(detail!.item, detail!.docs, detail!.discussions));
+  return ok(res, forReader(serializeLoreItem(detail!.item, detail!.docs, detail!.discussions), req.user!.level));
 });
 
 loreRouter.delete('/:category/:id', auth, async (req, res) => {
@@ -335,7 +345,7 @@ loreRouter.post('/:category/:id/comments', auth, interactionRoute(async (req, re
     data: { entityType, entityId: req.params.id, authorId: req.user!.id, text: String(req.body.text).trim() }
   }));
 
-  return respondWithLoreDetail(res, entityType, req.params.id, req.user?.id);
+  return respondWithLoreDetail(res, entityType, req.params.id, req.user);
 }));
 
 loreRouter.post('/:category/:id/comments/:commentId/replies', auth, interactionRoute(async (req, res) => {
@@ -352,7 +362,7 @@ loreRouter.post('/:category/:id/comments/:commentId/replies', auth, interactionR
     data: { commentId: req.params.commentId, authorId: req.user!.id, text: String(req.body.text).trim() }
   }));
 
-  return respondWithLoreDetail(res, entityType, req.params.id, req.user?.id);
+  return respondWithLoreDetail(res, entityType, req.params.id, req.user);
 }));
 
 loreRouter.put('/:category/:id/comments/:commentId', auth, interactionRoute(async (req, res) => {
@@ -367,7 +377,7 @@ loreRouter.put('/:category/:id/comments/:commentId', auth, interactionRoute(asyn
 
   await verifiedInteraction({ entityType, entityId: req.params.id }, db =>
     db.comment.update({ where: { id: comment.id }, data: { text: String(req.body.text).trim() } }));
-  return respondWithLoreDetail(res, entityType, req.params.id, req.user?.id);
+  return respondWithLoreDetail(res, entityType, req.params.id, req.user);
 }));
 
 loreRouter.delete('/:category/:id/comments/:commentId', auth, async (req, res) => {
@@ -380,7 +390,7 @@ loreRouter.delete('/:category/:id/comments/:commentId', auth, async (req, res) =
   if (!(canModerateDiscussion(req.user!) || comment.authorId === req.user!.id)) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
 
   await prisma.comment.delete({ where: { id: comment.id } });
-  return respondWithLoreDetail(res, entityType, req.params.id, req.user?.id);
+  return respondWithLoreDetail(res, entityType, req.params.id, req.user);
 });
 
 loreRouter.put('/:category/:id/comments/:commentId/replies/:replyId', auth, interactionRoute(async (req, res) => {
@@ -395,7 +405,7 @@ loreRouter.put('/:category/:id/comments/:commentId/replies/:replyId', auth, inte
 
   await verifiedInteraction({ entityType, entityId: req.params.id }, db =>
     db.reply.update({ where: { id: reply.id }, data: { text: String(req.body.text).trim() } }));
-  return respondWithLoreDetail(res, entityType, req.params.id, req.user?.id);
+  return respondWithLoreDetail(res, entityType, req.params.id, req.user);
 }));
 
 loreRouter.delete('/:category/:id/comments/:commentId/replies/:replyId', auth, async (req, res) => {
@@ -408,5 +418,5 @@ loreRouter.delete('/:category/:id/comments/:commentId/replies/:replyId', auth, a
   if (!(canModerateDiscussion(req.user!) || reply.authorId === req.user!.id)) return fail(res, 403, 'Forbidden', 'FORBIDDEN');
 
   await prisma.reply.delete({ where: { id: reply.id } });
-  return respondWithLoreDetail(res, entityType, req.params.id, req.user?.id);
+  return respondWithLoreDetail(res, entityType, req.params.id, req.user);
 });

@@ -9,6 +9,7 @@ import { validateBody } from '../../middleware/validate.js';
 import { fail, ok } from '../../utils/response.js';
 import { getSearchQuery, paginated, parseIds, parsePagination } from '../../utils/pagination.js';
 import { publicAuthor, projectStatusFromApi, serializeDiscussionComments, serializeProject } from '../../utils/serializers.js';
+import { forReader, hasLockedNotice, LOCKED_COPY_MESSAGE, readableMatches } from '../../utils/restricted-lore.js';
 import { writeAudit } from '../../utils/audit.js';
 import { normalizeProjectMeta } from '../../utils/lore-contract.js';
 import { cleanupUnreferencedStoragePaths, collectProjectStoragePathSet, diffStoragePaths } from '../../utils/storage-cleanup.js';
@@ -95,11 +96,11 @@ const loadProjectDiscussionComments = async (projectId: string) =>
     orderBy: { createdAt: 'asc' }
   });
 
-const respondWithProjectDetail = async (res: Parameters<typeof ok>[0], id: string) => {
+const respondWithProjectDetail = async (res: Parameters<typeof ok>[0], id: string, readerLevel: number) => {
   const project = await prisma.project.findUnique({ where: { id }, include: { patches: true } });
   if (!project) return fail(res, 404, 'Project not found', 'NOT_FOUND');
   const discussions = await loadProjectDiscussionComments(id);
-  return ok(res, { ...serializeProject(project), discussions: serializeDiscussionComments(discussions) });
+  return ok(res, { ...forReader(serializeProject(project), readerLevel), discussions: serializeDiscussionComments(discussions) });
 };
 
 projectsRouter.get('/', auth, async (req, res) => {
@@ -108,6 +109,12 @@ projectsRouter.get('/', auth, async (req, res) => {
   const q = getSearchQuery(req);
   const archived = req.query.archived === undefined ? false : String(req.query.archived) === 'true';
   const status = req.query.status ? projectStatusFromApi(String(req.query.status)) : undefined;
+
+  const readableIds = q
+    ? readableMatches(await prisma.project.findMany({
+        where: { archived, fullDesc: { contains: q, mode: 'insensitive' } }, select: { id: true, fullDesc: true }
+      }), q, req.user!.level)
+    : [];
 
   const where: Prisma.ProjectWhereInput = {
     ...(ids.length ? { id: { in: ids } } : {}),
@@ -118,7 +125,7 @@ projectsRouter.get('/', auth, async (req, res) => {
           OR: [
             { title: { contains: q, mode: 'insensitive' } },
             { shortDesc: { contains: q, mode: 'insensitive' } },
-            { fullDesc: { contains: q, mode: 'insensitive' } }
+            { id: { in: readableIds } }
           ]
         }
       : {})
@@ -136,11 +143,11 @@ projectsRouter.get('/', auth, async (req, res) => {
     prisma.project.count({ where })
   ]);
 
-  return ok(res, paginated(items.map(serializeProject), page, pageSize, total));
+  return ok(res, paginated(items.map((item) => forReader(serializeProject(item), req.user!.level)), page, pageSize, total));
 });
 
 projectsRouter.get('/:id', auth, async (req, res) => {
-  return respondWithProjectDetail(res, req.params.id);
+  return respondWithProjectDetail(res, req.params.id, req.user!.level);
 });
 
 projectsRouter.post('/', auth, allow(canWriteProjects), validateBody(projectSchema), async (req, res) => {
@@ -190,10 +197,11 @@ projectsRouter.post('/', auth, allow(canWriteProjects), validateBody(projectSche
       });
     }
   }
-  return res.status(201).json({ success: true, data: serializeProject(result) });
+  return res.status(201).json({ success: true, data: forReader(serializeProject(result), req.user!.level) });
 });
 
 projectsRouter.put('/:id', auth, allow(canWriteProjects), validateBody(projectUpdateSchema), async (req, res) => {
+  if (hasLockedNotice(req.body.fullDesc)) return fail(res, 409, LOCKED_COPY_MESSAGE, 'LOCKED_COPY');
   const existing = await prisma.project.findUnique({ where: { id: req.params.id } });
   if (!existing) return fail(res, 404, 'Project not found', 'NOT_FOUND');
   const previousPaths = collectProjectStoragePathSet(existing);
@@ -224,7 +232,7 @@ projectsRouter.put('/:id', auth, allow(canWriteProjects), validateBody(projectUp
   });
 
   await cleanupUnreferencedStoragePaths(diffStoragePaths(previousPaths, collectProjectStoragePathSet(updated)));
-  return respondWithProjectDetail(res, updated.id);
+  return respondWithProjectDetail(res, updated.id, req.user!.level);
 });
 
 projectsRouter.post('/:id/archive', auth, allow((u) => u.level === 7 || (u.level === 6 && u.track === 'executive')), async (req, res) => {
@@ -234,7 +242,7 @@ projectsRouter.post('/:id/archive', auth, allow((u) => u.level === 7 || (u.level
     await writeAudit(tx, { actor: req.user!.username, action: 'project.archive', entity: 'Project', entityId: next.id });
     return next;
   });
-  return ok(res, serializeProject(project));
+  return ok(res, forReader(serializeProject(project), req.user!.level));
 });
 
 projectsRouter.delete('/:id', auth, allow((u) => u.level === 7), async (req, res) => {
@@ -268,7 +276,7 @@ projectsRouter.post('/:id/comments', auth, interactionRoute(async (req, res) => 
     }
   }));
 
-  return respondWithProjectDetail(res, req.params.id);
+  return respondWithProjectDetail(res, req.params.id, req.user!.level);
 }));
 
 projectsRouter.post('/:id/comments/:commentId/replies', auth, interactionRoute(async (req, res) => {
@@ -282,7 +290,7 @@ projectsRouter.post('/:id/comments/:commentId/replies', auth, interactionRoute(a
     data: { commentId: req.params.commentId, authorId: req.user!.id, text: String(req.body.text).trim() }
   }));
 
-  return respondWithProjectDetail(res, req.params.id);
+  return respondWithProjectDetail(res, req.params.id, req.user!.level);
 }));
 
 projectsRouter.put('/:id/comments/:commentId', auth, interactionRoute(async (req, res) => {
@@ -297,7 +305,7 @@ projectsRouter.put('/:id/comments/:commentId', auth, interactionRoute(async (req
 
   await verifiedInteraction({ entityType: 'project', entityId: req.params.id }, db =>
     db.comment.update({ where: { id: comment.id }, data: { text: String(req.body.text).trim() } }));
-  return respondWithProjectDetail(res, req.params.id);
+  return respondWithProjectDetail(res, req.params.id, req.user!.level);
 }));
 
 projectsRouter.delete('/:id/comments/:commentId', auth, async (req, res) => {
@@ -310,7 +318,7 @@ projectsRouter.delete('/:id/comments/:commentId', auth, async (req, res) => {
   }
 
   await prisma.comment.delete({ where: { id: comment.id } });
-  return respondWithProjectDetail(res, req.params.id);
+  return respondWithProjectDetail(res, req.params.id, req.user!.level);
 });
 
 projectsRouter.put('/:id/comments/:commentId/replies/:replyId', auth, interactionRoute(async (req, res) => {
@@ -330,7 +338,7 @@ projectsRouter.put('/:id/comments/:commentId/replies/:replyId', auth, interactio
 
   await verifiedInteraction({ entityType: 'project', entityId: req.params.id }, db =>
     db.reply.update({ where: { id: reply.id }, data: { text: String(req.body.text).trim() } }));
-  return respondWithProjectDetail(res, req.params.id);
+  return respondWithProjectDetail(res, req.params.id, req.user!.level);
 }));
 
 projectsRouter.delete('/:id/comments/:commentId/replies/:replyId', auth, async (req, res) => {
@@ -348,5 +356,5 @@ projectsRouter.delete('/:id/comments/:commentId/replies/:replyId', auth, async (
   }
 
   await prisma.reply.delete({ where: { id: reply.id } });
-  return respondWithProjectDetail(res, req.params.id);
+  return respondWithProjectDetail(res, req.params.id, req.user!.level);
 });
