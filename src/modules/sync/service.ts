@@ -33,20 +33,24 @@ const objectValue = (value: unknown): Record<string, unknown> =>
 
 const stringValue = (value: unknown, fallback = '') => typeof value === 'string' ? value : fallback;
 
-const syncRecord = (value: unknown): unknown => {
+// Reaction counts share their names with a character's own lists of likes and
+// dislikes. Counts are numbers and stay out of the sync; the lists are content.
+const isReactionCount = (key: string, item: unknown) => (key === 'likes' || key === 'dislikes') && !Array.isArray(item);
+
+export const syncRecord = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(syncRecord);
   if (!value || typeof value !== 'object') return value;
   const source = value as Record<string, unknown>;
   const result: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(source)) {
     if (item === undefined) continue;
-    if (['discussions', 'views', 'stars', 'likes', 'dislikes', 'viewerReaction', 'viewerStarred', 'uploadedByStatus'].includes(key)) continue;
+    if (['discussions', 'views', 'stars', 'viewerReaction', 'viewerStarred', 'uploadedByStatus'].includes(key) || isReactionCount(key, item)) continue;
     result[key] = syncRecord(item);
   }
   return result;
 };
 
-const readRecord = async (entity: SyncMutation['entity'], id: string, db: any): Promise<unknown | null> => {
+export const readRecord = async (entity: SyncMutation['entity'], id: string, db: any): Promise<unknown | null> => {
   if (entity === 'project') {
     const item = await db.project.findUnique({ where: { id }, include: { patches: true } });
     return item ? syncRecord(serializeProject(item)) : null;
@@ -134,6 +138,13 @@ const applyLore = async (tx: any, id: string, value: unknown, creatorId: string)
   const metadataInput = { ...record };
   delete metadataInput.loreCategory;
   delete metadataInput._category;
+  const exists = await tx.loreItem.findUnique({ where: { id }, select: { id: true, category: true, metadata: true } });
+  // Desktop builds from before this fix never send these lists, so a missing
+  // list means "unknown" and the stored one stays. An empty list clears it.
+  const stored = objectValue(exists?.metadata);
+  for (const key of ['likes', 'dislikes']) {
+    if (!Array.isArray(metadataInput[key]) && Array.isArray(stored[key])) metadataInput[key] = stored[key];
+  }
   const metadata = normalizeLoreMetadata(entityType, metadataInput) as Prisma.InputJsonObject;
   const data: any = {
     name,
@@ -144,7 +155,6 @@ const applyLore = async (tx: any, id: string, value: unknown, creatorId: string)
     fullDesc: stringValue(record.fullDesc),
     metadata
   };
-  const exists = await tx.loreItem.findUnique({ where: { id }, select: { id: true, category: true } });
   if (exists && exists.category !== entityType) throw new Error('Lore category cannot change during sync.');
   if (exists) await tx.loreItem.update({ where: { id }, data });
   else await tx.loreItem.create({ data: { id, ...data, creatorId } });
