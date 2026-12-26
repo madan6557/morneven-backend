@@ -5,7 +5,7 @@ INSERT INTO "SyncChange" ("operationId", "entity", "entityId", "action", "record
 SELECT 'character-lists-20261226-' || l."id", 'lore', l."id", 'upsert',
   (l."metadata" - ARRAY['discussions', 'views', 'stars', 'viewerReaction', 'viewerStarred'])
   || jsonb_build_object('id', l."id", 'thumbnail', coalesce(l."thumbnail", ''), 'shortDesc', l."shortDesc", 'fullDesc', l."fullDesc",
-    'docs', d.docs, 'name', l."name", 'type', coalesce(l."type", ''), 'loreCategory', 'characters')
+    'docs', d.docs, 'name', l."name", 'type', coalesce(l."type", l."metadata"->>'type', ''), 'loreCategory', 'characters')
 FROM "LoreItem" l
 CROSS JOIN LATERAL (
   SELECT coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(

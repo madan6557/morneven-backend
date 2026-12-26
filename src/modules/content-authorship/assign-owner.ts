@@ -37,11 +37,12 @@ export async function assignExistingContent(username: string) {
     ];
     if (!content.length) return 0;
 
-    // Plain SQL, so that "last updated" keeps its meaning.
-    await db.$executeRaw`UPDATE "Project" SET "creatorId" = ${owner.id}`;
-    await db.$executeRaw`UPDATE "LoreItem" SET "creatorId" = ${owner.id}`;
-    await db.$executeRaw`UPDATE "GalleryItem" SET "uploadedBy" = ${owner.id}`;
-    await db.$executeRaw`UPDATE "News" SET "authorId" = ${owner.id}`;
+    // Plain SQL, so that "last updated" keeps its meaning. Only the rows read above:
+    // the server already takes requests, and new content is not part of this.
+    await db.$executeRaw`UPDATE "Project" SET "creatorId" = ${owner.id} WHERE "id" = ANY(${projects.map(({ id }) => id)})`;
+    await db.$executeRaw`UPDATE "LoreItem" SET "creatorId" = ${owner.id} WHERE "id" = ANY(${lore.map(({ id }) => id)})`;
+    await db.$executeRaw`UPDATE "GalleryItem" SET "uploadedBy" = ${owner.id} WHERE "id" = ANY(${gallery.map(({ id }) => id)})`;
+    await db.$executeRaw`UPDATE "News" SET "authorId" = ${owner.id} WHERE "id" = ANY(${news.map(({ id }) => id)})`;
 
     const revisions = await readContentRevisions(db, content);
     for (const { entityType, entityId } of content) {
