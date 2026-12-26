@@ -15,13 +15,13 @@ const mutationSchema = z.object({
   record: z.unknown().optional()
 });
 
-syncRouter.get('/bootstrap', auth, async (_req, res) => ok(res, await bootstrapSnapshot()));
+syncRouter.get('/bootstrap', auth, async (req, res) => ok(res, await bootstrapSnapshot(req.user!.level)));
 
 syncRouter.get('/changes', auth, async (req, res) => {
   const after = String(req.query.after ?? '0');
   const limit = Number(req.query.limit ?? 100);
   if (!/^\d+$/.test(after) || !Number.isFinite(limit)) return fail(res, 400, 'Invalid sync cursor', 'BAD_REQUEST');
-  return ok(res, await listChanges(after, limit));
+  return ok(res, await listChanges(after, limit, req.user!.level));
 });
 
 syncRouter.post('/push', auth, async (req, res) => {

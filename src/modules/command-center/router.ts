@@ -4,6 +4,7 @@ import { auth } from '../../middleware/auth.js';
 import { prisma } from '../../config/prisma.js';
 import { ok } from '../../utils/response.js';
 import { publicAuthor, serializeGalleryItem, serializeLoreItem, serializeNewsItem, serializeProject } from '../../utils/serializers.js';
+import { forReader } from '../../utils/restricted-lore.js';
 import { defaultCommandCenterSettings, ensureActiveCommandCenterPreset } from '../settings/preset-service.js';
 
 export const commandCenterRouter = Router();
@@ -41,7 +42,7 @@ commandCenterRouter.get('/', auth, async (req, res) => {
       include: { patches: true }, orderBy: selected ? undefined : { updatedAt: 'desc' },
       take: selected ? undefined : limits.projects
     });
-    return (selected ? inManualOrder(rows, manual.projects) : rows).map(serializeProject);
+    return (selected ? inManualOrder(rows, manual.projects) : rows).map((row) => forReader(serializeProject(row), req.user!.level));
   };
   const loadNews = async () => {
     if (!settings.showNews) return [];
@@ -90,7 +91,8 @@ commandCenterRouter.get('/', auth, async (req, res) => {
     if (group) group.push(doc);
     else docsByEntity.set(doc.entityId, [doc]);
   }
-  const withDocs = (item: typeof selectedLore[number]) => serializeLoreItem(item, docsByEntity.get(item.id) ?? []);
+  const withDocs = (item: typeof selectedLore[number]) =>
+    forReader(serializeLoreItem(item, docsByEntity.get(item.id) ?? []), req.user!.level);
   return ok(res, {
     settings,
     stats: { totalProjects, activeProjects, totalLore, totalGallery },
