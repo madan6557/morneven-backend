@@ -1,21 +1,5 @@
 [
   {
-    "id": "gal-001",
-    "type": "image",
-    "title": "Kael Vorthane - Character Concept",
-    "thumbnail": "",
-    "caption": "Official character concept art for Kael Vorthane, Shadow Operative. Featuring his signature dark armor and dual-blade configuration.",
-    "tags": ["character", "concept-art", "kael"],
-    "date": "2026-04-12",
-    "uploadedBy": "author",
-    "comments": [
-      { "id": "c1", "author": "ArtFan42", "text": "The shadow effects on the armor are incredible!", "date": "2026-04-12", "replies": [
-        { "id": "r1", "author": "Author", "text": "Thank you! I used a layered transparency technique for that.", "date": "2026-04-12" }
-      ]},
-      { "id": "c2", "author": "SciFiLover", "text": "Reminds me of Ghost in the Shell aesthetics. Love it.", "date": "2026-04-13", "replies": [] }
-    ]
-  },
-  {
     "id": "gal-002",
     "type": "image",
     "title": "Iron Citadel - Exterior View",

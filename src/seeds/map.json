@@ -7,7 +7,7 @@
       "status": "safe",
       "x": 0.42,
       "y": 0.55,
-      "description": "Morneven Institute primary HQ. Full services and resupply available.",
+      "description": "Frontline fortress facing Forbidden Sector 7. Full services and resupply available.",
       "loreLink": "/lore/places/place-001"
     },
     {
@@ -52,7 +52,7 @@
       "status": "safe",
       "x": 0.4,
       "y": 0.5,
-      "description": "Citadel cold-storage and Secret-box distribution hub. Frequent Sola visits.",
+      "description": "Headquarters cold-storage and Secret-box distribution hub. Frequent Sola visits.",
       "loreLink": "/lore/places/place-005"
     },
     {

@@ -4,8 +4,8 @@
     "name": "The Iron Citadel",
     "type": "Fortress City",
     "thumbnail": "",
-    "shortDesc": "Morneven Institute's primary headquarters, built into the remains of an ancient megastructure.",
-    "fullDesc": "The Iron Citadel is a massive fortress-city constructed within and around the skeletal remains of a pre-apocalypse megastructure. It serves as the primary headquarters for Morneven Institute and houses over 50,000 residents including researchers, soldiers, and civilians.\n\nThe Citadel's walls are reinforced with Worldshard crystal lattices, making them nearly impervious to conventional weaponry. At its center stands the Spire of Echoes, a towering structure that serves as both a communications hub and a leyline resonance amplifier.",
+    "shortDesc": "Morneven Institute's frontline fortress facing Forbidden Sector 7, built into the remains of an ancient megastructure.",
+    "fullDesc": "The Iron Citadel is a massive fortress-city constructed within and around the skeletal remains of a pre-apocalypse megastructure. It anchors the forward watch on Forbidden Sector 7 and houses over 50,000 residents, including soldiers, researchers, and civilians. Headquarters lies far to the south, on Lirang Isle.\n\nThe Citadel's walls are reinforced with Worldshard crystal lattices, making them nearly impervious to conventional weaponry. At its center stands the Spire of Echoes, a towering structure that serves as both a communications hub and a leyline resonance amplifier.",
     "docs": [
       {
         "type": "image",
@@ -49,7 +49,7 @@
       }
     ],
     "meta": {
-      "creator": "Director Morneven",
+      "creator": "Director Moonveil",
       "owner": "Lore Division",
       "designer": "Cartographer Lina",
       "collaborators": [
@@ -61,7 +61,7 @@
       "startedAt": "2024-10-01",
       "completedAt": "2024-11-12",
       "approvedAt": "2024-11-20",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -80,23 +80,15 @@
     "fieldNotes": [
       {
         "id": "fn-place-001-01",
-        "title": "The Iron Citadel Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-place-001-02",
-        "title": "The Iron Citadel Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Wind in the Spire",
+        "body": "The Spire of Echoes hums a half tone lower before snow. The foundry crews noticed first and now bring in the washing by it. Communications has asked them to write down the hours."
       }
     ],
     "observations": [
       {
         "id": "ob-place-001-01",
-        "title": "The Iron Citadel Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Mirrorwings at Shift Change",
+        "body": "Mirrorwings leave the roof gardens a few minutes before every shift bell, never after. Nobody has found out what they are listening to. The guards set their watches by the birds."
       }
     ]
   },
@@ -106,7 +98,7 @@
     "type": "Barren Zone",
     "thumbnail": "",
     "shortDesc": "A vast expanse of lifeless terrain created by the apocalypse that transformed Earth into Gemora.",
-    "fullDesc": "The Scorched Wastes stretch across what was once the central plains of a pre-apocalypse continent. The cataclysm that created Gemora left this region completely devoid of life - the soil is crystallized, the atmosphere is thin, and strange energy anomalies pulse beneath the surface.\n\nDespite its hostile nature, the Wastes are rich in Worldshard crystal deposits, making it a target for mining operations and the site of the Genesis Protocol terraforming project.",
+    "fullDesc": "The Scorched Wastes stretch across what was once the central plains of a pre-apocalypse continent. The cataclysm that created Gemora left this region completely devoid of life - the soil is crystallized, the atmosphere is thin, and strange energy anomalies pulse beneath the surface.\n\nDespite its hostile nature, the Wastes are rich in Worldshard crystal deposits, making it a target for mining operations and the site of the Genesis Protocol terraforming project. The first test plots hold on the western edge, near Cinderose. Everything beyond them is still bare.",
     "docs": [
       {
         "type": "image",
@@ -127,7 +119,7 @@
       "startedAt": "2024-11-01",
       "completedAt": "2024-12-04",
       "approvedAt": "2024-12-10",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -141,23 +133,15 @@
     "fieldNotes": [
       {
         "id": "fn-place-002-01",
-        "title": "The Scorched Wastes Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-place-002-02",
-        "title": "The Scorched Wastes Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Footprints That Stay",
+        "body": "Crystal soil does not fill in again. Our tracks from last season were still sharp enough to read, including the place where someone had stopped to retie a boot."
       }
     ],
     "observations": [
       {
         "id": "ob-place-002-01",
-        "title": "The Scorched Wastes Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "A Pulse Underfoot",
+        "body": "The ground gives a faint double beat near the deposits, strongest at noon. Extraction crews take their breaks away from it. They say it makes the tea ripple."
       }
     ]
   },
@@ -189,11 +173,11 @@
         "Analyst Mira"
       ],
       "team": "Archives Division",
-      "projectName": "Stellarum Archives",
+      "projectName": "Atlas of Gemora",
       "startedAt": "2025-01-15",
       "completedAt": "2025-02-22",
       "approvedAt": "2025-03-01",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -207,23 +191,15 @@
     "fieldNotes": [
       {
         "id": "fn-place-003-01",
-        "title": "Verdant Hollows Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-place-003-02",
-        "title": "Verdant Hollows Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Reading Without a Lamp",
+        "body": "The trees gave enough light after midnight to finish this page. An elder asked me to thank them. I felt foolish for about a minute, and then I did it."
       }
     ],
     "observations": [
       {
         "id": "ob-place-003-01",
-        "title": "Verdant Hollows Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "The Outpost Keeps to the Edge",
+        "body": "The research hut has not moved one step closer to the old trees in all its years. The elders have never mentioned it. They did send over a second chair."
       }
     ]
   },
@@ -233,7 +209,7 @@
     "type": "Quarantine Zone",
     "thumbnail": "",
     "shortDesc": "The collapsed Jewerlian cathedral that hosts Annihilation Pattern Theta. Approach is sanctioned for no living personnel.",
-    "fullDesc": "Forbidden Sector 7 is the standing designation for the collapsed Jewerlian cathedral that contains Annihilation Pattern Theta. The sector perimeter is maintained by an automated counter-resonance bombardment system at a standing operational cost of twelve Institute operatives per quarter - the operators rotate, but the role is permanent.\n\n[L3+]Sector 7 is the Institute's single largest standing expenditure. Doctrine holds that any breach in the bombardment grid renders Gemora's eastern hemisphere uninhabitable within 72 hours. No living personnel are sanctioned to enter the inner ring under any clearance, including L7. The Stellar Pass is the only credential ever observed to have crossed the inner ring; its holder declined to comment on what she saw.[/L3+]",
+    "fullDesc": "Forbidden Sector 7 is the standing designation for the collapsed Jewerlian cathedral that contains Annihilation Pattern Theta. The cathedral was raised after the Pact of Sharing, in the years between 2 and 14 YAR, and fell in the fighting that closed them. The sector perimeter is maintained by an automated counter-resonance bombardment system and watched from twelve posts. The posts are crewed in rotation, twelve operatives each quarter. The people change; the watch does not end.\n\n[L3+]Sector 7 is the Institute's single largest standing expenditure. Doctrine holds that any breach in the bombardment grid renders Gemora's eastern hemisphere uninhabitable within 72 hours. No living personnel are sanctioned to enter the inner ring under any clearance, including L7. The Stellar Pass is the only credential ever observed to have crossed the inner ring; its holder declined to comment on what she saw.[/L3+]",
     "docs": [
       {
         "type": "image",
@@ -250,11 +226,11 @@
         "Analyst Mira"
       ],
       "team": "Logistics Division",
-      "projectName": "Pantry Continuity Initiative",
+      "projectName": "Sector 7 Sustainment File",
       "startedAt": "2024-12-22",
       "completedAt": "2025-01-15",
       "approvedAt": "2025-01-22",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -268,23 +244,15 @@
     "fieldNotes": [
       {
         "id": "fn-place-004-01",
-        "title": "Forbidden Sector 7 Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-place-004-02",
-        "title": "Forbidden Sector 7 Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "The Sound of the Perimeter",
+        "body": "The field has a note that never changes. New crews stop hearing it after two days. The older posts say to report the day you start hearing it again."
       }
     ],
     "observations": [
       {
         "id": "ob-place-004-01",
-        "title": "Forbidden Sector 7 Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Nothing Grows Toward It",
+        "body": "Grass outside the outer ring leans away from the center on all sides, whatever the wind is doing. The line where it starts to lean has not moved since the last survey."
       }
     ]
   },
@@ -294,7 +262,7 @@
     "type": "Support Facility",
     "thumbnail": "",
     "shortDesc": "Morneven Central's primary cold-storage and distribution bay. Sola's most frequent unscheduled stop.",
-    "fullDesc": "Logistics Bay 4, known across the Institute as 'The Pantry,' is Morneven Central's primary cold-storage and distribution facility. It services every Citadel mess hall and every outpost supply rotation.\n\nIt is also Sola's single most frequent unscheduled visit. Bay personnel of every level - including the L0 vendor rotation - are instructed to maintain a sealed Secret box on their person at all times during shift, in accordance with the standing Negotiation Protocol. The Bay maintains an internal joke-but-serious dashboard tracking 'Days Since Last Sola Visit.' It rarely exceeds three.",
+    "fullDesc": "Logistics Bay 4, known across the Institute as 'The Pantry,' is Morneven Central's primary cold-storage and distribution facility on Lirang Isle. It services every headquarters mess hall and every outpost supply rotation, including the long haul to the Iron Citadel.\n\nIt is also Sola's single most frequent unscheduled visit. Bay personnel of every level - including the L0 vendor rotation - are instructed to maintain a sealed Secret box on their person at all times during shift, in accordance with the standing Negotiation Protocol. The Bay maintains an internal joke-but-serious dashboard tracking 'Days Since Last Sola Visit.' It rarely exceeds three.",
     "docs": [
       {
         "type": "image",
@@ -315,7 +283,7 @@
       "startedAt": "2025-04-01",
       "completedAt": "2025-05-10",
       "approvedAt": "2025-05-18",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -329,23 +297,15 @@
     "fieldNotes": [
       {
         "id": "fn-place-005-01",
-        "title": "Logistics Bay 4 - 'The Pantry' Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-place-005-02",
-        "title": "Logistics Bay 4 - 'The Pantry' Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Days Since Last Visit",
+        "body": "The board said four this morning. By the time I had finished writing that down it said zero, and one crate had been closed again very neatly."
       }
     ],
     "observations": [
       {
         "id": "ob-place-005-01",
-        "title": "Logistics Bay 4 - 'The Pantry' Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Quiet Aisles",
+        "body": "Staff lower their voices in Aisle Nine without being told to. It is where the reserve stock is kept. The Bay has never published which aisle it is, and I have now made a mistake."
       }
     ]
   },
@@ -355,7 +315,7 @@
     "type": "Engineering Workshop",
     "thumbnail": "",
     "shortDesc": "Open-floor mecha assembly bay where in-progress frames are routinely 'inspected' by Sola.",
-    "fullDesc": "Mechanic Bay 11 is the open-floor assembly bay where Morneven's in-progress mecha frames spend their final integration phase. It is also where Sola most often drops in to play - climbing onto half-assembled cockpits, rerouting cables for fun, and occasionally completing a torque sequence that the assigned engineer had not yet started.\n\nBay 11 personnel of every level carry the standing Secret box. The Bay's internal style guide requires that no in-progress frame be left in a state where Sola's casual handling could trigger an unintended power-on event. Compliance with this rule is the single most enforced item in the workshop.",
+    "fullDesc": "Mechanic Bay 11 is the open-floor assembly bay at headquarters on Lirang Isle, where Morneven's in-progress mecha frames spend their final integration phase. It is also where Sola most often drops in to play - climbing onto half-assembled cockpits, rerouting cables for fun, and occasionally completing a torque sequence that the assigned engineer had not yet started.\n\nBay 11 personnel of every level carry the standing Secret box. The Bay's internal style guide requires that no in-progress frame be left in a state where Sola's casual handling could trigger an unintended power-on event. Compliance with this rule is the single most enforced item in the workshop.",
     "docs": [
       {
         "type": "image",
@@ -376,7 +336,7 @@
       "startedAt": "2025-06-01",
       "completedAt": "2025-07-02",
       "approvedAt": "2025-07-10",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -390,23 +350,15 @@
     "fieldNotes": [
       {
         "id": "fn-place-006-01",
-        "title": "Mechanic Bay 11 - 'The Playroom' Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-place-006-02",
-        "title": "Mechanic Bay 11 - 'The Playroom' Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Condition of Frame Four",
+        "body": "Left shoulder open at end of shift. Found closed in the morning, torqued correctly, with a drawing of a fish on the inspection tag. Signed off."
       }
     ],
     "observations": [
       {
         "id": "ob-place-006-01",
-        "title": "Mechanic Bay 11 - 'The Playroom' Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "The Rule About Power",
+        "body": "Every frame on the floor had its power lead pulled and hung on a hook, in plain sight, tagged twice. It is the only shop I have visited where nobody rolls their eyes at the safety rule."
       }
     ]
   },
@@ -419,7 +371,7 @@
     "fullDesc": "The Stellar Anchor is the geostationary orbital platform that hosts Solar's Lens. It is the only Morneven facility designed to operate without a permanent human crew - all maintenance is performed by self-repairing automated systems, with on-site work performed by Sola personally on the rare occasions she chooses to.\n\n[L5+ track=field]The Anchor's orbital coordinates and station-keeping schedule are sealed under MOR-LEN-01. Approach by any vessel other than Sola's own transit is treated as a hostile act and is met with automated counter-resonance fire from the Anchor itself. The system has not been tested against an actual intruder. The Institute prefers to keep it that way.[/L5+]",
     "docs": [],
     "meta": {
-      "creator": "Director Morneven",
+      "creator": "Director Moonveil",
       "owner": "Lore Division",
       "designer": "Cartographer Lina",
       "collaborators": [
@@ -431,7 +383,7 @@
       "startedAt": "2024-10-01",
       "completedAt": "2024-10-30",
       "approvedAt": "2024-11-05",
-      "approvedBy": "Director Morneven",
+      "approvedBy": "Director Moonveil",
       "license": "Morneven Internal Canon License",
       "sourceUrl": "https://morneven.local/archive",
       "patchNotes": [
@@ -445,24 +397,1287 @@
     "fieldNotes": [
       {
         "id": "fn-place-007-01",
-        "title": "The Stellar Anchor Survey Log",
-        "body": "Perimeter readings are stable, with minor resonance drift after dusk. Routine monitoring remains in effect.",
-        "date": "2026-04-18"
-      },
-      {
-        "id": "fn-place-007-02",
-        "title": "The Stellar Anchor Handling Directive",
-        "body": "All personnel must confirm sensor calibration before direct interaction and file a post-shift anomaly summary.",
-        "date": "2026-04-24"
+        "title": "Seen from the Ground",
+        "body": "On clear nights the Anchor is the one light overhead that does not move. Ferry crews steer by it, although no chart tells them to."
       }
     ],
     "observations": [
       {
         "id": "ob-place-007-01",
-        "title": "The Stellar Anchor Observation",
-        "body": "Observed behavior aligns with current doctrine; no escalation required beyond standing protocols.",
-        "date": "2026-04-26"
+        "title": "Unscheduled Tidiness",
+        "body": "The maintenance log lists a tool left in the wrong bay and returned to the right one eleven hours later. No system claimed the work. The entry was closed as weather."
       }
     ]
+  },
+  {
+    "id": "place-008",
+    "name": "Lirang Isle",
+    "type": "Island Headquarters",
+    "thumbnail": "",
+    "shortDesc": "Morneven Institute's principal campus, built on a ridge the ferrymen kept using after the plain around it drowned.",
+    "fullDesc": "Lirang Isle is a low ridge in the Lantern Sea, near the old city of Banjarbaru. The storm tide of 14 YAR stripped its lower bank and left a clean stone landing, and survivors of the last campaign came ashore there by the boatload. Two years later the council ratified the Charter on the same ridge. Morneven Institute has kept its headquarters here ever since.\n\nThe campus stands above the salt line in three steps: quays and boat sheds at the water, workshops and stores behind them, halls and archive at the crest. Mudskippers live under the landing stairs. Nobody has ever managed to move them, and the harbor office stopped trying.\n\n -  THE SEED ROOM - \nIn 19 YAR crews cut a seed vault into the oldest part of the ridge. Islanders still measure the safe planting line by counting steps down from its door. A field below the last dry step is planted with salt-tolerant stock or left alone.\n\n -  A LANTERN AT EVERY LANDING - \nIn 23 YAR a crew lost in fog followed cooking fires back to the inlet. Their families asked that a lantern be kept lit at every landing from then on. The request became Returning Oars, held each year on 19 Caelune, when the whole shore stays lit until the last ferry is home.\n\nThe survey office writes \"Lirang (Banjarbaru)\" on every sheet it issues. The old name was added in 50 YAR so that displaced families could trace their homes.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-008-01",
+        "title": "The Stairs at Low Water",
+        "body": "Counted nine mudskippers on the third step and four on the fourth. The dock crew says the fourth step is new this season, which means the tide has moved again. Logged as a tide reading."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-009",
+    "name": "Lumen Stair",
+    "type": "Terraced Plateau Settlement",
+    "thumbnail": "",
+    "shortDesc": "Rice terraces lit from bottom to top, kept by irrigation guilds that trade seedlings instead of secrets.",
+    "fullDesc": "At dusk the lamps of Lumen Stair are lit one terrace at a time, from the river upward, until the plateau looks like a staircase someone is about to climb. The lamps are practical. Water is released to the fields after dark, when less of it is lost to the air, and each lamp shows a gatekeeper that the terrace below has had its share.\n\nThe Stair is among the largest of the Charter Settlements, with 47,300 residents counted at the end of the war. Teak from the plateau goes out with the grain. Most of the grain stays closer to home.\n\n -  THE IRRIGATION GUILDS - \nEach water channel belongs to a guild, and each guild breeds its own rice. The guilds compete hard over salt resistance and share everything they learn, because a flood does not stop at a guild boundary. Seedlings are exchanged with Lirang every planting season. A line that survives in both places earns a name. Until then it carries only a number.\n\n -  THE LAST LAMP - \nThe highest lamp is lit by whoever had the poorest harvest the year before. The other guilds then know where to send help, and nobody has had to ask for it. On Sharing Day, 11 Kithra, the first seed given away on the plateau always goes to that house.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-009-01",
+        "title": "Night Release",
+        "body": "All gates open by the ninth lamp. The tenth was late. Its keeper had fallen asleep and was covered with a coat by the eleventh, who opened both."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-010",
+    "name": "Briar Crown",
+    "type": "Alpine Pass Settlement",
+    "thumbnail": "",
+    "shortDesc": "A thorn hedge along a drowned lowland, cold orchards behind it, and copper bells on the pass.",
+    "fullDesc": "When the lowland flooded, the thorn hedges on its rim were what stopped people from walking into the water at night. Briar Crown let them grow. The hedge now follows the crest for most of a day's walk, thick enough to turn wind and wide enough that beekeepers set their hives inside it.\n\nThe bees work cold orchards that would otherwise go unvisited, and the fruit is small, hard and sweet. The settlement is one of the larger Charter Settlements, with 38,400 residents counted at the end of the war, and it holds the pass between the northern road and the sea route to Nine Locks.\n\n -  THE CORDON CHANGES HANDS - \nThe first Violet Veil handover took place here in 22 YAR, one year after First Cover. Mechanics took the net for testing while Field stood watch in the snow. Nobody had agreed on how to end the inspection, so someone rang the copper bells that were normally used for avalanches, and the whole valley went indoors. The bells have marked the end of the handover ever since, on 23 Neravel. They now ring a different pattern.\n\n -  SHUTTERS ON THE PASS - \nAvalanche shutters close the road when the snow above it settles wrong. Travelers caught on the wrong side are housed in the hive lofts, which are warm, dry and loud.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-010-01",
+        "title": "Shutter Log",
+        "body": "Closed at dusk, opened at noon. Eleven travelers lodged in the lofts. Nine slept. Two have asked to be taught beekeeping."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-011",
+    "name": "Nine Locks",
+    "type": "Canal Settlement",
+    "thumbnail": "",
+    "shortDesc": "Nine salvaged gates on the inland passage, and a market that counts everything twice.",
+    "fullDesc": "No two of the nine gates match. They were pulled from drowned canals, dams and dry docks, and fitted wherever they would hold. Together they control the inland passage, and with it the grain for the whole northern coast. Lifts carry sacks from the barges to the upper basin day and night.\n\nNine Locks is one of the largest Charter Settlements, with 42,900 residents counted at the end of the war. The sea route from Briar Crown ends here and the road to Cinderose begins.\n\n -  AN EEL GATE - \nSilver eels run between the locks. The early keepers shut the gates at night, and the eels piled up against them. In 38 YAR it was agreed that one narrow gate would stay open on migration nights. The water it costs is entered in the ledger as a fixed expense. The return of the eels has become the local test of the passage: if they are late, someone goes upstream to find out why.\n\n -  COMMON LEDGERS - \nSlow cargo used to be a kind of magic at the lock market. A load listed when it left one port and again when it reached another could be sold twice before it arrived once. In 61 YAR the market began recording the arrival date beside the dispatch date. Several fortunes shrank overnight. The market has been busier since.\n\nEach gate has a keeper and a nickname. The ninth is called Patience, because it opens last.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-011-01",
+        "title": "Eel Gate, Migration Night",
+        "body": "Gate opened at dusk. Count lost at four hundred when the clerk leaned over for a better look. Clerk recovered. Eels unbothered."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-012",
+    "name": "Meratus Steps",
+    "type": "Highland Settlement",
+    "thumbnail": "",
+    "shortDesc": "Stepped farmland in a cloud forest, and the granary that feeds the island ferries.",
+    "fullDesc": "Meratus Steps climbs an inland escarpment that kept its old name through the Resonance. Cloud settles on the upper terraces most mornings, and hornbills cross it carrying resin fruit from one side of the catchment to the other. Farmers follow the birds: where the fruit drops, the soil is deep enough for timber.\n\nThe settlement belongs to the Canopy Councils and trades grain and timber downriver. Its granaries stand on stilts, high enough for a flood to pass beneath and too smooth for rats to climb.\n\n -  THE SEED CROSSING - \nIn 18 YAR, Mossback handlers from the west lent their pack frames to the upper valley. The frames let farmers bring out a full harvest before the rains, and the first dry rice reached Lirang without a trace of brine. Children on the Steps still learn to tie a Mossback load, although few of them will ever own a Drifter.\n\n -  ROOTS IN THE WEIR - \nFor decades every flood dumped silt into the waiting boats. In 49 YAR valley crews stopped rebuilding the headworks in stone and planted them with living roots instead. The first test flood came through nearly clear. Far downstream, with less silt arriving, the mangroves around Lirang took hold.\n\nWhen the river crossing closes for weather, the Steps rings one bell for each day of grain already waiting on the quay. The islanders cannot hear it. The Steps rings it anyway.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-012-01",
+        "title": "Granary Inspection",
+        "body": "Stilt collars clean, no gnaw marks. The keeper asked us to taste the resin fruit before signing. We signed after the second fruit."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-013",
+    "name": "Kaia Narrows",
+    "type": "Montane Forest Settlement",
+    "thumbnail": "",
+    "shortDesc": "A pilot's gap between two cloud banks, and the pharmacy that grew up in its shade.",
+    "fullDesc": "Kaia is what the pilots used to call out when the gap opened: a break between two cloud banks, just wide enough for a boat to see both shores. The settlement took the call as its name. Fern groves cover the slopes on either side and drink from the fog, and very little of Kaia's water has ever touched a river.\n\nKaia is one of the Canopy Councils. Its traders come down from the ridge with medicines and go back up with salt fish and cells from the coastal exchange.\n\n -  THE RIDGE PHARMACY - \nIn 29 YAR a nursery on the ridge shared its first shade-grown medicinal plants with its neighbors. It asked for no payment, only for the boxes back. The boxes came home filled with dried leaves from wherever they had been. The pharmacy still works this way, and its shelves hold plants the ridge has never grown.\n\n -  THE FOG COMBS - \nIn the dry interval of 57 YAR the fog thinned and the springs began to fail. Ridge families cut up old sailcloth and wove it into tall combs to catch what moisture was left. One small spring survived. The combs were never taken down, and on a wet morning the whole ridge can be heard dripping.\n\nPilots still call the gap. From the ridge, someone always calls back.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-013-01",
+        "title": "Box Returned from the Coast",
+        "body": "One medicine crate, outbound with feverleaf, inbound with an unidentified blue moss and a drawing of a boat. Moss sent for study. Drawing placed on the wall with the others."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-014",
+    "name": "Mara Sill",
+    "type": "Rift Highland Settlement",
+    "thumbnail": "",
+    "shortDesc": "A high rim between two drowned valleys, where warm springs bring up more than water.",
+    "fullDesc": "The sill at Mara stands between two valleys that both filled with water when the ground split. Grazing herds walk its rim all year, moving between the grass on one side and the warmth on the other, and the settlement grew along the path they wore.\n\nWarm springs break out below the rim. They carry trace crystal, so Mara trades worldshard along with its textiles, and they carry it unpredictably, so the survey keeps the settlement at DL-3. Children learn early that a spring which has changed color belongs to nobody until a surveyor has looked at it.\n\n -  WARM WATER, COLD NIGHTS - \nIn 28 YAR a copper-colored bloom spread up from the Fallow Rift and into the lower springs. Surveyors moved the spring houses uphill, away from it. The pipes they ran back down leaked steam, and gardens came up around the leaks. Caravans crossing the rim now stop in the steam gardens to wait out the cold nights. The leaks have never been repaired, on purpose.\n\n -  A COUNCIL ON FOOT - \nMara sits with the Canopy Councils, though it has little canopy. Its own council meets while walking the rim behind the herds. A matter that is not settled by the time the animals lie down is held over to the next day, and most matters are settled.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-014-01",
+        "title": "Lower Spring Color Check",
+        "body": "Pale at dawn, pale at noon, copper at dusk. Spring closed. Two goats disagreed with the closure and have been moved."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-015",
+    "name": "Quetzal Crown",
+    "type": "Ridge Settlement",
+    "thumbnail": "",
+    "shortDesc": "Canopy gardens on a ridge road over the strait, planted so that no single blight can empty the market.",
+    "fullDesc": "Green feathers mark the road over the ridge. They are tied at every fork, on the side a traveler should take, and replaced when they fade. No one at Quetzal Crown takes a feather from a living bird. They are gathered from the ground after the molt, and a good season for feathers is remembered as a good season in general.\n\nThe settlement hangs in the cloud forest above the strait, with garden plots built up into the canopy. It belongs to the Canopy Councils. Grain and timber leave by the land roads or by the sea route to Dune Choir.\n\n -  SPLIT SEED LINES - \nA blight has lived along the coast for as long as the gardens have, and no cure has held. In 40 YAR the gardeners gave up on curing it and changed how they planted. Every crop was split between ridges, with the halves never tended by the same hands on the same day. Blight still arrives. It now takes one slope and stops, and the market stays open.\n\n -  CLEAN HANDS - \nGardeners crossing from one ridge to another change their shoes, wash to the elbow and wait out one song. The song is slow. Children are taught that it was written to be exactly as long as the soap needs, and this appears to be true.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-015-01",
+        "title": "Ridge Crossing, East to West",
+        "body": "Shoes changed, hands washed, song completed. A visitor attempted the short version. Visitor washed again."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-016",
+    "name": "Alto Verge",
+    "type": "Foothill Settlement",
+    "thumbnail": "",
+    "shortDesc": "The end of a drowned high road, and the raft exchange that took its place.",
+    "fullDesc": "An old road comes down out of the mountains at Alto Verge, wide and well cut, and walks straight into the water. The lowland beyond it sank, the ocean came up the river, and the road's eastern half now lies under an inland bay. In still weather the paving can be seen for some distance.\n\nThe settlement stands where the road stops. Orchid collectors work the slopes above it and climb a little higher each year, following the cloud line as it draws back. Resin and timber go east by raft, and grain comes home.\n\n -  THE HIGH ROAD ENDS - \nFor a generation, cargo for the east was carried to the water's edge, unloaded, argued over and loaded again. In 41 YAR a raft exchange took over the landing, and one manifest began to cover the whole trip, boat and caravan together. The clerks who drew up that first manifest left a space for \"road\" between two stretches of water, in case it was ever needed. It is still printed on the form. It is still blank.\n\n -  THE CLOUD LINE - \nCollectors cut a small mark in the rock wherever they find the lowest orchid of the season. The marks climb the mountain like a tally. The Canopy Councils ask for the new height at every meeting, and it is read out before any other business.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-016-01",
+        "title": "Lowest Orchid of the Season",
+        "body": "Found eleven paces above last year's mark. New mark cut. The collector sat with it for a while before coming down."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-017",
+    "name": "Glass Delta",
+    "type": "Delta Settlement",
+    "thumbnail": "",
+    "shortDesc": "A peat delta where glittering silt marks the danger and paired flags mark the way through.",
+    "fullDesc": "Boat crews named the Glass Delta for what they saw at low water: silt that glitters. The shine is shard dust, carried down by the rivers and caught in the peat. The roots hold most of it. What they do not hold drifts in sheets across the shallows, pretty from a distance and ruinous in a pump.\n\nThe delta is a member of the Tideway Compact and lives on salt fish and charged tidal cells. The survey rates it DL-3, mainly because the channels move. A route that was safe before a flood may be a mudbank after it.\n\n -  TWO COLORS OF WATER - \nRiver water and seawater meet here without mixing at once. The salt lies underneath as a wedge, and a boat trimmed for one will handle badly in the other. In 20 YAR the pilots began marking the difference with paired pennants, one color for the river current and one for the salt wedge. The same marks went up on the quay at Lirang soon after.\n\nThe code kept traveling. In 58 YAR the pilots shared it with the upriver granaries, which now fly it to show how full their reserves are. A crew can read the state of a village's food before it ties up.\n\n -  AFTER EVERY FLOOD - \nPilots walk the new channels at the first low tide and reset the flags by hand. Apprentices carry the poles. A pilot is considered trained when the others stop walking behind to check.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-017-01",
+        "title": "Channel Reset, Third Flood of the Season",
+        "body": "Two flags moved, one flag gone. The missing one was recovered from a kitchen, where it was drying fish. Flag returned, fish retained by the pilot."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-018",
+    "name": "Saltspire Haven",
+    "type": "Reef Settlement",
+    "thumbnail": "",
+    "shortDesc": "A harbor among pillars of salt, with a living reef growing on the drowned towers below.",
+    "fullDesc": "The pillars at Saltspire Haven mark how high the water stood in the fracture year. They are taller than the houses. Families have carved small shelves into the oldest ones and keep lamps there, so that at night the harbor seems to stand inside a ring of low stars.\n\nBelow the surface are the towers of a drowned city. Reef has grown over them, and the Haven raises fish in the upper floors. The nursery shelf lies clear of the Tideglass corridor, but only just, which accounts for the DL-3 rating and for the first lesson every child is given: listen before you dive.\n\n -  REEF SCHOOLS - \nSince 48 YAR young navigators have trained on the nursery shelf with their eyes covered, learning to tell a true sonar return from a distant false one. The trench is never approached. The teachers hold that a student who asks to go closer has not yet understood the exercise.\n\n -  WORK OF THE HAVEN - \nThe Haven belongs to the Tideway Compact and sells salt fish and tidal cells along three sea routes. Salt itself is not sold from the pillars. It is scraped only from the flats, and a visitor who breaks a piece off a pillar as a souvenir is invited, politely, to spend a morning helping to build it back.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-018-01",
+        "title": "Listening Lesson, Upper Floors",
+        "body": "Six students, one false return. Five surfaced. The sixth stayed down to ask the instructor whether the echo was lonely. Passed with a note."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-019",
+    "name": "Opal Sound",
+    "type": "Inland Sea Port",
+    "thumbnail": "",
+    "shortDesc": "A flooded salt basin turned harbor, where the tide does most of the work.",
+    "fullDesc": "Opal Sound is young water. Sea broke into the southern salt basin and stayed, and in calm weather the flooded pans still show through in bands of green and rose. Seagrass covered the edges first. Shellfish followed the grass, and people followed the shellfish.\n\nThe port is one of the anchors of the Tideway Compact. Ships from Lirang, Kaia Narrows, Weft Cape and Ember Cape all put in here, and most leave with charged cells in the hold.\n\n -  THE TIDE MILLS - \nIn 25 YAR a group of engineers adapted a ferry wheel to the new inland sea. It turned both ways, which nobody had planned, and so it charged cells on the ebb as well as the flood. The first of them traveled north packed in reed cases. The reeds were meant as padding. They turned out to keep the cells dry as well, and reed cases are still standard.\n\n -  SURPLUS AT LOW WATER - \nTides do not keep to anyone's budget, and the mills often charge more than the port can use. In 55 YAR the mill council began lending the surplus to upland clinics. The empty casings come back on the next ore convoy. No interest is charged, but a clinic that returns a casing clean is served first the following season.\n\nAt slack water the mills stop, and for a few minutes the whole port is quiet. Meals, arguments and weddings are all timed to it.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-019-01",
+        "title": "Slack Water, Mill Four",
+        "body": "Wheel at rest for seven minutes. One wedding completed. One argument postponed to the next slack by mutual agreement."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-020",
+    "name": "Reed Meridian",
+    "type": "Floodplain Settlement",
+    "thumbnail": "",
+    "shortDesc": "A line of reeds along an ancient river, and the locks that decide who drinks.",
+    "fullDesc": "The ancient river no longer runs where the old maps have it, but the reeds never moved. They follow the lost bank for days across the salt plain, and Reed Meridian lives along them, among cisterns dug down to the water that is still there. Marsh cats hunt between the cisterns. They are not pets, and they are not chased off.\n\nThe Meridian is the driest member of the Tideway Compact. It weaves reed and cotton, trades a little worldshard, and rations fresh water through the dry season.\n\n -  A MEASURE OF GRAIN - \nRationing invites suspicion. In 27 YAR the river locks gave up their own basket and adopted a grain weight already used elsewhere in the settlements. A household could at last compare what it was given at one exchange with what it was charged at another, and a good many quarrels ended that year for want of anything to argue about.\n\n -  THE PUBLIC GAUGE - \nUntil 60 YAR the water allotments were read out in the council house, to whoever could spare the time to go in. That year the lock keepers posted them on the outer wall instead, in figures a hand high. Crews read them from the boats without stopping. The council house has been quieter since, and the keepers say the decisions have been better.\n\nA mark at the bottom of the wall shows the lowest the water has ever been. Nobody has painted over it.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-020-01",
+        "title": "Outer Wall, Morning Reading",
+        "body": "Allotment posted at first light. A child was lifted up to check the arithmetic and found an error of one jar. Corrected, with thanks."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-021",
+    "name": "Volga Strand",
+    "type": "Marsh Settlement",
+    "thumbnail": "",
+    "shortDesc": "Barges, fog and bridge piers on a river that kept its name after it became a gulf.",
+    "fullDesc": "The river's banks are gone. Its name stayed, and so did its bridges, or at least the piers. They stand in rows across the marsh at Volga Strand, and barge crews follow them through the fog by counting.\n\nReed beds along the shallows filter brine from the gulf. The Strand cuts them in strips so that there is always a grown bed next to a cut one, and it drinks what comes through. It trades grain and timber as a member of the Tideway Compact and stands where the river route to Briar Crown meets the land roads from the steppe and the north.\n\n -  REED MAIL - \nEach thaw turns the marsh into something too wet to walk and too choked to sail. In 35 YAR the settlements began hanging post baskets beneath the bridge piers, on lines that could be hauled from either end. Letters went through all spring. So did bread, seed, spectacles and at least one cat. The baskets are painted by the families that mend them, and people know who is writing by which basket is moving.\n\n -  COUNTING PIERS - \nCrews never say that a stretch is clear. They say how many piers they saw. Each barge passes its number to the next one going the other way, and by nightfall the whole Strand knows how thick the fog was and where.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-021-01",
+        "title": "Thaw Post, Basket Nine",
+        "body": "Outbound: six letters, one loaf. Inbound: seven letters, half a loaf, an apology. Line sound."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-022",
+    "name": "Kuro Reach",
+    "type": "Coastal Upland Settlement",
+    "thumbnail": "",
+    "shortDesc": "Black cedar ridges on the old island arc, home to the watchtower that taught pilots to tell a call from its echo.",
+    "fullDesc": "Kuro Reach follows a line of cedar ridges above what used to be a longer coast. The trees are the reason people stayed. They break the wind before it reaches the relay masts, and the ponds behind them freeze late and thaw early. Cranes come back to those ponds every year, usually within the same week.\n\nThe Reach is part of the Long Relay. It fishes, charges tidal cells and passes on messages for a wide stretch of the northern ocean.\n\n -  A SECOND SIGNAL - \nIn 30 YAR the Reach built a cedar watchtower to repeat coastal warnings inland. It worked, and at once caused trouble: pilots offshore heard each warning twice and began answering distress calls that did not exist. The keepers settled it by striking a cedar block after every repeat. A call with a knock behind it is an echo. A call without one is a person.\n\n -  THE LONG DIVERSION - \nIn 47 YAR Institute pilots moved the ocean crossing outside the Tideglass migration corridor. The new route adds days. It also began a quiet interval that has now lasted seventeen years, with no recorded attack on an Institute vessel. Kuro crews do not call the corridor safe. They call it left alone, and they correct anyone who mixes the two up.\n\nThe old route is still drawn on the harbor chart in faded ink, so that every new pilot asks about it.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-022-01",
+        "title": "Watchtower Relay Check",
+        "body": "Three test calls sent, three repeats, three knocks. A fourth knock was a woodpecker. The keeper has asked for this to be recorded as a known fault."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-023",
+    "name": "Bayan Mirror",
+    "type": "Steppe Settlement",
+    "thumbnail": "",
+    "shortDesc": "High grassland where the violet dawn arrives twice, and the second one can kill.",
+    "fullDesc": "On the frozen upland of Bayan Mirror, dawn comes up violet in the east and then again, a little later, off the ice and the crystal to the west. The second light is a reflection. It is also the reason the settlement moves.\n\nHeliograph Spires root on the bare slopes above the pastures. A mature Spire stores the dawn and lets it go through the day as a narrow beam the eye cannot see. Herders strike camp before the second reflection and are over the ridge by the time the Spires wake. Mechanic teams from Project SOLSTICE chart the beams. The herders were charting them earlier, in songs that name each slope and the hour to leave it.\n\n -  THE BLIND PATH - \nTravelers used to follow the second dawn uphill, taking it for a camp. In 31 YAR the herders marked a path below the ridge from which no Spire can be seen at all. It is longer and has no view, and it has kept people alive for more than thirty years.\n\n -  YEAR OF HOLLOW BELLS - \nBayan's watch posts were counting anomalies long before anyone asked them to. During the Sector 7 bloom of 52 YAR their counts stopped making sense: the numbers were steady, but the positions were turning together. The posts began reporting patterns as well as counts, and much of the later study of Crystalline behavior starts from those notebooks.\n\nThe settlement trades worldshard and woven textiles. Its best cloth is dyed the exact shade of the first dawn. No one sells the shade of the second.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-023-01",
+        "title": "Pasture Move, Before Second Light",
+        "body": "Camp struck in eleven minutes. The youngest herder did the count, the oldest did the song, and they finished together. Beam confirmed on the empty pasture shortly after."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-024",
+    "name": "Weft Cape",
+    "type": "Braided River Settlement",
+    "thumbnail": "",
+    "shortDesc": "Gravel bars, river birds and the first station of the southern winter radio chain.",
+    "fullDesc": "Seen from the hills, the glacial channels at Weft Cape cross and part and cross again like threads on a loom. The pattern never holds. A thaw can move the main channel overnight, and the birds that nest on the gravel bars seem to know which bars will last before the people do.\n\nThe Cape is a small settlement of the Long Relay, with 12,700 residents in the count taken at the end of the war. It matters out of proportion to its size, because the winter radio chain begins here. When storms shut the southern sea lanes, the first voice on the air each evening is a keeper at Weft Cape reading out the water.\n\n -  A CROSSING IN FRAGMENTS - \nFor a long time couriers were given a single time for crossing the braids, and a single time was always wrong. In 51 YAR one courier mapped every channel on its own sheet. The sheets are laid over one another each morning, with the lost bars taken out, and the crossing time is worked out from what remains.\n\n -  NESTING SEASON - \nWhile the birds are on the bars, carts take the long way around. The rule was written to protect the eggs. Couriers keep it for their own reasons as well, since a bar with a nest on it will usually still be there next week.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-024-01",
+        "title": "Morning Overlay",
+        "body": "Fourteen sheets laid, two removed. Crossing time longer than yesterday. The birds had already left both of the bars we lost."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-025",
+    "name": "Rime Relay",
+    "type": "Polar Relay Station",
+    "thumbnail": "",
+    "shortDesc": "A relay town in the lichen dark, where every visitor is asked three questions.",
+    "fullDesc": "Frost closes the dishes at Rime Relay every night, and every morning someone climbs up and clears them. In deep winter there is no morning to speak of, so the climb is made by the clock. Crews travel by sled, in darkness, along lines of flags.\n\nThis is the northern end of the Long Relay and one of the smallest settlements on the survey, with 10,200 residents counted at the end of the war. It is rated DL-3. Creatures that feed on static gather around derelict masts, and the Pale Surveyor has been met on this tundra. It takes the walk and outline of someone recently lost, and it does not speak. So the Relay asks. Anyone who comes in from the dark answers three questions before the door is opened, and no one takes offense.\n\n -  RELAY WINTER - \nIn 34 YAR a crowd of static feeders settled under a working transmitter and could not be driven off by noise, since noise was what they had come for. The keepers shut down, waited, and marked new approaches over safe ice with silent flags. The flags are still used in place of radio on the last stretch into town.\n\n -  THE LAST BLANK SHEET - \nSeveral early winters were missing from the survey record. In 63 YAR the keepers found the sheets, and the Archive Corps bound them beside the spoken accounts of the first watch. Where the two disagree, both are kept.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-025-01",
+        "title": "Door Log",
+        "body": "One arrival, three questions, three correct answers and one correction to the question. Admitted. Soup issued."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-026",
+    "name": "Sable Shelf",
+    "type": "Coastal Taiga Settlement",
+    "thumbnail": "",
+    "shortDesc": "Floating wharves under dark spruce, and a winter cache that is never locked.",
+    "fullDesc": "A line of spruce runs along the Sable Shelf so evenly that from the sea it looks like a second horizon. Below it the shore drops straight into deep, cold water, so the settlement put its wharves on floats. Otters moved in underneath and denned in rings around the moorings. When a wharf has to be shifted, it is done between litters.\n\nThe Shelf is a Long Relay settlement of fishers and cell crews. One sea route runs west from here to Kuro Reach, a land road goes south to Cinderose, and in winter the Shelf carries the last relay across the ocean.\n\n -  LAST POST OF THE SEASON - \nIn 37 YAR a coast crew built a store of dry relay parts, meaning to seal it at the first snow. The snow came early, with a stranger's sled crew behind it who had lost a mast. The cache has stayed open through the snow every winter since. Whoever takes a part leaves a note of what it was for. Whoever has something spare leaves that instead.\n\n -  THE NOTES - \nThe notes are never cleared out. The oldest are pinned at the back, and new keepers are told to read them all before their first winter. They are the best guide on the coast to what breaks, and when, and how cold it was at the time.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-026-01",
+        "title": "Cache Inventory",
+        "body": "Taken: one coupling, two seals. Left: one coupling of a kind nobody recognizes, with a note reading 'you will know'. Shelved."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-027",
+    "name": "Aurora Pier",
+    "type": "Fjord Station",
+    "thumbnail": "",
+    "shortDesc": "The southernmost pier on the survey, where the ice is reported before anything else is said.",
+    "fullDesc": "On clear nights the southern lights gather over the old harbor at Aurora Pier and turn the whole fjord green. The crews enjoy them, and distrust them a little, because the radio crackles for an hour afterward.\n\nThis is the smallest settlement on the survey, with 9,200 residents counted at the end of the war. It is a Long Relay station, rated DL-3 for its water and its weather. Beds of kelp have been trained around the pier to anchor the storm nets, and they take the force out of a sea that would otherwise take the pier.\n\n -  THE ICE REPORT - \nSeveral times a day the crews read out the ice for distant fleets: where it is, how thick, and which way it is going. The report comes before greetings, before news and before meals. A keeper from another station who says hello first is forgiven once.\n\n -  WEATHER IN A BOTTLE - \nIn 43 YAR the pier began sending a sealed bottle of kelp with every written report. Kelp records the season's warmth and salt in its growth, and farms far to the north use it to time their harvests. Old bottles are kept on a shelf in the pier house, one row for each year. Held up to a window in order, they show the water changing.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-027-01",
+        "title": "Ice Report, Third Watch",
+        "body": "Drift ice north of the pier, thin, moving east. Good evening. Supper is fish."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-028",
+    "name": "Ember Cape",
+    "type": "Coastal Kiln Settlement",
+    "thumbnail": "",
+    "shortDesc": "Furnaces that double as storm beacons on a coast that flowers after fire.",
+    "fullDesc": "Ember Cape burns twice. Once a year the heath catches, by lightning or by plan, and ash lilies come up through the black ground within weeks. The other fire never goes out. A row of furnaces stands along the coast, and on a bad night their doors are opened to the sea so that ships can steer by the light.\n\nThe Cape is the coastal seat of the Kiln Assemblies. Its kilns run on metal lifted from the drowned railbeds offshore, melted down and cast again as hinges, hull plates and stove doors. Kiln workers say that everything in the Cape has already been somewhere.\n\n -  EMBER EXCHANGE - \nIn 44 YAR the workers traded furnace slag to the beach crews in return for storm glass, the lumps that form where lightning strikes wet sand. Slag made good ballast. Storm glass, ground and fitted over a lamp, made light that carried through rain. The first colored beacons on the southern line were built from that trade. Each kiln still has its own color, and a pilot can name a stretch of coast by it.\n\n -  THE BURN - \nPlanned burns are lit from the inland side, toward the water, with a wet line held along the houses. Before the first torch is lowered the crew walks the ground and calls out loud, to give anything living there time to leave.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-028-01",
+        "title": "Beacon Color Survey",
+        "body": "Seven kilns, seven colors. Kiln Five reports that its green has gone blue. Kiln Four objects to Kiln Five being blue."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-029",
+    "name": "Dune Choir",
+    "type": "Oasis Settlement",
+    "thumbnail": "",
+    "shortDesc": "An oasis behind a stone levee that sings in the wind and warns of the sea.",
+    "fullDesc": "A levee of perforated stone holds the inland sea away from the palms at Dune Choir. Wind passes through the holes and the wall sounds, low in the morning and higher as the sand warms. That sound is the choir. New arrivals who have read the creature files tend to go pale at the name, and the keepers are used to explaining that the Hollow Choir has nothing to do with it.\n\nShade wells protect the date palms, and the settlement weaves cloth and trades recovered worldshard with the other Kiln Assemblies. It is rated DL-3 for what lies on the other side of the wall.\n\n -  THE LISTENING WALL - \nFor years the levee was inspected once every twelve months. In 45 YAR a keeper noticed that one stretch had gone flat, and found brine leaking through behind the stones. A leak changes the note before it wets the ground. The annual inspection was dropped that season for a night patrol that carries no tools except a lamp and a good ear.\n\n -  LEARNING THE NOTE - \nEvery child in the oasis is given a stretch of wall and learns its sound by heart. Families keep the same stretch for generations. When a keeper dies, the patrol stops at their stretch for the length of one breath of wind, and then walks on.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-029-01",
+        "title": "Night Patrol, Eastern Stretch",
+        "body": "Wall in tune. One stone sharp, traced to a nesting swift. The patrol voted to leave the note as it is until the chicks fly."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-030",
+    "name": "Cinderose",
+    "type": "Desert Settlement",
+    "thumbnail": "",
+    "shortDesc": "Glasshouses and dew traps at the western edge of the Scorched Wastes.",
+    "fullDesc": "Something does grow at Cinderose. It is a small, hard desert rose, and it comes up through the cinder vents where the ground still holds a little warmth. The first survey crew to find it put it on the map, and the name outlived the campsite.\n\nBeyond the settlement lie the Scorched Wastes. Surveyors sample the western edge from here in short trips, and caravans bound for Nine Locks go around. Cinderose is rated DL-3, one step below the Wastes themselves. Its people measure that step often.\n\n -  A GARDEN UNDER GLASS - \nWater here is caught from the night. Cold traps, plates of dark metal angled to the sky, collect dew and drip it into covered channels. In 39 YAR the survey line used that water to bring in its first grain, grown entirely under glass. It was not much. It was cooked in one pot and everyone in the settlement had a spoonful.\n\nThe garden has not moved past the last glasshouse. Beyond it, on the western edge, Genesis Protocol keeps a few test plots of grass. The rest of the Wastes remain bare, and Cinderose does not pretend otherwise.\n\n -  BASALT AND THREAD - \nThe settlement belongs to the Kiln Assemblies. It trades worldshard brought in by the survey teams, and a dense, pale cloth woven to keep crystal dust out of the lungs. Every door has a bench beside it for brushing down. Nobody walks in with the desert on their coat.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-030-01",
+        "title": "Dew Yield, Trap Row C",
+        "body": "Eleven cups. A rose has come up through the drain. Row C will run at ten cups until it has finished."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-031",
+    "name": "Pampa Lantern",
+    "type": "Grassland Settlement",
+    "thumbnail": "",
+    "shortDesc": "A path of low lamps through tall grass, kept by runners and powered by the wind.",
+    "fullDesc": "The grass at Pampa Lantern grows higher than a person, and the wind lays it flat and lifts it again all day long. Paths close behind whoever makes them. What stays is the chain of lamps, set close to the ground on short iron stakes from one end of the grassland to the other.\n\nWindmills charge the lamps, and what the lamps do not need goes into the southern reserve. The settlement belongs to the Kiln Assemblies. It has a coast as well as a plain, and trades salt fish and cells by sea with Ember Cape.\n\n -  THE LOW LANTERNS - \nThe first lamps were hung high, where they could be seen from far away. They blew out, and birds nesting in the grass abandoned the lit ground. In 42 YAR the couriers brought the lamps down below the wind. A runner can see the next three. A bird on its nest sees none.\n\n -  RUNNERS - \nRunners track the burrowing grazers that live under the plain and mark new tunnels before a cart finds one. They work in pairs, one looking at the ground and one at the sky, and trade places at every tenth lamp. Messages carried this way are repeated aloud at each change, so by the end of the line both runners know them by heart.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-031-01",
+        "title": "Tenth-Lamp Change",
+        "body": "Message repeated correctly. One new burrow marked. The occupant came out to inspect the marker and has kept it."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-032",
+    "name": "Tideglass Passage",
+    "type": "Restricted Ocean Passage",
+    "thumbnail": "",
+    "shortDesc": "The deep migration corridor of the Tideglass Leviathan. Ships go around.",
+    "fullDesc": "Tideglass Passage is a stretch of open ocean above one of the deep trenches of the former Pacific. Nothing marks it on the surface. It appears on every chart as an empty band with the shipping lanes bending around it on both sides, and the space between is rated DL-5.\n\nThe Leviathans that move through the trench are translucent and can be a kilometer long. Their bodies scatter sonar into dozens of false returns, so a crew that switches on active sonar here learns only that it is surrounded. Standing advice is to leave the instrument off, keep the engines low and turn away.\n\n -  THE DIVERSION - \nShipping once cut across the edge of the corridor to save days. In 47 YAR Institute pilots moved the crossing outside it altogether. The seventeen years since have been quiet. No attack on an Institute vessel has been recorded, and doctrine is careful to say that this is a pattern and not a promise.\n\n -  WHAT CREWS REPORT - \nShips on the outer lane sometimes describe a patch of sea that goes smooth in a wind, or stars that seem to shine from below. Kuro Reach writes these down with the hour and the position. No one is sent to look. The notes are used to decide where the lane should bend next season.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-032-01",
+        "title": "Outer Lane Report",
+        "body": "Sea smooth for six minutes in a steady wind. Engines lowered. Crew kept their voices down without being told."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-033",
+    "name": "Nacre Sea",
+    "type": "Inland Sea",
+    "thumbnail": "",
+    "shortDesc": "Warm, shallow and new: the sea that filled the drowned interior and became a nursery.",
+    "fullDesc": "When the southern sill fractured, the ocean came inland and spread out over the old desert until it was no deeper than a house in most places. The Nacre Sea is named for its edge. Shells wash up there in such numbers that the shoreline shines, and from a hill the whole sea looks set in mother-of-pearl.\n\nNobody lives on it all year. The water is too salty for comfort, the flats shift, and the survey rates it DL-3. For part of each year, though, it is crowded. Fish come over the sill to spawn in the warm shallows, birds come after the fish, and boats from Opal Sound come to count both.\n\n -  THE SILL - \nEverything enters and leaves by the broken sill in the south. The current through it reverses with the tide, and a boat that misses the turn waits half a day for the next one. Crews keep a pot and a pack of cards on board for that reason, and some of the better songs in the Compact were written there.\n\n -  NURSERY RULE - \nNets stay out of the flats while the fry are small. The rule is old for such a young sea. It was agreed after the first poor season and has not needed enforcing. A crew that sees another boat with wet nets in the wrong month asks if it is lost, and offers directions.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-033-01",
+        "title": "Fry Count, Eastern Flats",
+        "body": "Too many to count. Entered as 'enough'. The office has asked for a number. Entered as 'a great many'."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-034",
+    "name": "Serein Gulf",
+    "type": "Drowned Forest Gulf",
+    "thumbnail": "",
+    "shortDesc": "A flooded rainforest that is still growing, crossed by raft between the treetops.",
+    "fullDesc": "The basin sank slowly and the ocean followed the old river in, so the forest had time to answer. Many of the trees drowned. The tallest put out new roots above the water and kept going. Serein Gulf is what lies between them: brown, warm, tidal, and roofed over with leaves.\n\nWater hangs in the air here even when it is not raining, and it is nearly always raining. Rafts from Alto Verge thread the canopy with resin and timber, following blazes cut into trunks at the height of a standing passenger. As the ground settles the blazes sink. Every few years a new line is cut above the old.\n\n -  READING THE BLAZES - \nAn experienced rafter judges the tide by how many old marks are under water. Three lines showing means the channel is safe. Two means go now or not at all. When only one can be seen, the raft is tied up and the crew sleeps in the branches.\n\n -  THINGS THAT FLOAT - \nSeeds, roof beams, bottles and bells all collect in the slack water behind the great trunks. Rafters are allowed to take what they find, with one exception. Anything that has a name on it goes to the exchange at Alto Verge, where it waits on a shelf for as long as it takes.\n\nThe gulf is rated DL-3 and has no permanent settlement.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-034-01",
+        "title": "Shelf of Named Things",
+        "body": "Added: one bell, engraved. Claimed: one school slate, by the granddaughter of the name on it."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-035",
+    "name": "Hush Basin",
+    "type": "Desert Lagoon",
+    "thumbnail": "",
+    "shortDesc": "A chain of brine pans among dunes that swallow every sound.",
+    "fullDesc": "Sound does not carry at Hush Basin. The dunes on every side are deep and loose, and they take in a shout as easily as a footstep. Two people on opposite banks can see each other clearly and might as well be on different continents. Survey teams talk with their hands, and have learned to look up often.\n\nThe lagoon formed when old aquifers gave way beneath the desert and a row of separate brine pans ran together. White microbial mats line the eastern rim. They look like salt crust and break like bread. They are also alive, and among the few things that have ever thrived here without help, so teams walk around them.\n\n -  THE WALL TO THE WEST - \nFar to the west, Dune Choir listens for fractures in the inland sea wall. Its keepers study Hush Basin for the opposite reason. It is the only place where they can test a listening stone against true silence, and a few are carried out each year to be tuned.\n\n -  WORKING RULES - \nThe basin is rated DL-3, chiefly because a call for help will not be heard. No one goes out of sight alone. Each member of a team wears a strip of colored cloth and raises it on the hour. A strip that does not go up is treated as a call.\n\nMost visitors say they enjoy the quiet for the first day.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-035-01",
+        "title": "Hourly Cloth Check",
+        "body": "Four strips raised at the hour, five expected. The fifth was found asleep in the shade. Relief expressed in gestures."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-036",
+    "name": "Lantern Sea",
+    "type": "Tidal Sea",
+    "thumbnail": "",
+    "shortDesc": "The shallow sea around Lirang Isle, where ferry lights trace the branches of a drowned delta.",
+    "fullDesc": "Before the river mouth sank there were villages all across this plain, strung along the branches of a delta. The branches are still there under the water. Ferries follow them, because they are deeper, and so after dark the moving lights draw a map of the river that used to be. That is how the Lantern Sea got its name.\n\nIt is a tidal nursery, warm and cloudy with silt, and one of the gentler waters on the survey at DL-2. Mangroves hold the edges. Mudskippers hold everything the mangroves do not.\n\n -  THE SHAPE OF THE SHORE - \nFew places on the chart have been redrawn so often. A storm tide broke the lower bank in 14 YAR. Ferry crews marked a new silt bar in 24 YAR and called it Lantern Flats. By 49 YAR mangrove roots had fixed the western bar in place, and nets moved into the channel behind it.\n\n -  TWO WAYS HOME - \nIn 62 YAR a storm cut the bar through the middle and left two channels where there had been one. Both now reach the southern ocean. The older lane is the ferry lane. The newer one carries service boats and anyone in a hurry. Both close when the storm warning goes up, and the lights wait at their moorings until it comes down.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-036-01",
+        "title": "Lights Counted from the Ridge",
+        "body": "Thirty-one out at dusk, thirty-one in by the second watch. Two came home by the new channel and pretended they had not."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-037",
+    "name": "Fallow Rift",
+    "type": "Geothermal Lake Chain",
+    "thumbnail": "",
+    "shortDesc": "Warm lakes in a split valley, left unplanted by the farmers who knew it best.",
+    "fullDesc": "The soil on the shore of the Fallow Rift is warm, dark and deep, and nothing has been planted in it since the ground split. The farmers who left it did not need a survey to tell them why. Seed came up too early and too tall, and animals that ate the crop would not settle at night. They let the fields go fallow, and the name stayed when the farmers did not.\n\nA chain of freshwater basins once stood here. They have become a single long trough, fed from below by vents, with a copper-colored bloom drifting wherever the water is hottest. The site is rated DL-4. Entry is for specialist teams only, and there is no settlement on the shore.\n\n -  THE COPPER BLOOM - \nThe bloom is watched from the high rim at Mara Sill. It spreads and draws back over the year, and sometimes climbs into springs well above the lake, as it did before the spring houses were moved in 28 YAR. What it is made of has been described many times and agreed on never.\n\n -  THE OLD FIELDS - \nBoundary stones still stand in rows along the shore. Families on the Sill can point out from the rim which were theirs. They come once a year, look for a while, and go home before dark. Nobody has asked for the land back. Nobody has given it up either.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-037-01",
+        "title": "Bloom Extent from the Rim",
+        "body": "Copper to the third row of stones. Last month it stood at the second. Sill informed, lower springs to be checked at dawn."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
+  },
+  {
+    "id": "place-038",
+    "name": "The Silent Rim",
+    "type": "Polar Wilderness",
+    "thumbnail": "",
+    "shortDesc": "The southern ice cap, silent since the First Dawn, with violet lichen in its dry valleys.",
+    "fullDesc": "There were stations here once. They reported on schedule until the First Dawn, and then every one of them stopped. No signal from the Silent Rim has been received since, and no crew has found a cause that explains all of the stations at the same time.\n\nWind falls off the ice cap hard enough to scour rock. In a few dry valleys it leaves the ground bare, and there a violet lichen grows, more slowly than anything else the survey has measured. A patch the size of a hand is thought to be older than the Institute. Crews photograph it and do not step near it.\n\n -  THE SHORT SEASON - \nShips bring seasonal crews when the southern summer thaws the black rocks at the turn of the year, and take them off again before the dark. Nobody winters here. The site is rated DL-4 for cold, distance and the plain fact that help cannot arrive in time. Aurora Pier reads the ice for the voyage in both directions.\n\n -  THE OPEN CHANNEL - \nEach crew tunes one receiver to the frequencies of the old stations and leaves it on for the whole season. It has recorded wind. The sheets are filed all the same, with the hours written in, because the first entry that is not wind will need something to be compared with.",
+    "docs": [],
+    "fieldNotes": [
+      {
+        "id": "fn-place-038-01",
+        "title": "Old Station Frequencies, Day 19",
+        "body": "Wind. Wind. Eleven minutes of nothing, which is not the same as wind. Hours noted."
+      }
+    ],
+    "observations": [],
+    "features": [],
+    "meta": {
+      "team": "Geo Division",
+      "owner": "Geo Division",
+      "creator": "Cartographer Lina",
+      "license": "Morneven Internal Canon License",
+      "designer": "Cartographer Lina",
+      "sourceUrl": "https://morneven.local/archive",
+      "startedAt": "2026-12-26",
+      "completedAt": "2026-12-26",
+      "approvedAt": "2026-12-26",
+      "approvedBy": "Director Moonveil",
+      "patchNotes": [
+        {
+          "date": "2026-12-26",
+          "notes": "Initial canon entry.",
+          "version": "1.0"
+        }
+      ],
+      "projectName": "Atlas of Gemora",
+      "collaborators": [
+        "Archivist Solen"
+      ]
+    }
   }
 ]
