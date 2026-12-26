@@ -26,6 +26,9 @@ test('unclosed and nested blocks do not leak', () => {
   assert(redactRestricted(nested, 4).includes('three'));
   assert(!redactRestricted(nested, 4).includes('five'));
   assert.equal(redactRestricted(nested, 6), nested);
+  const sameLevel = '[L5+]outer [L5+]inner[/L5+] tail[/L5+] open';
+  assert.equal(redactRestricted(sameLevel, 4), '[L5+]Clearance L5+ required.[/L5+] open');
+  assert.equal(redactRestricted(sameLevel, 5), sameLevel);
 });
 
 test('text without markers and records without a description are unchanged', () => {

@@ -8,6 +8,19 @@ const OPEN_MARKER = /\[L([0-6])\+(?:\s+track=[a-zA-Z]+)?\]/;
 // its markers. That is what makes the lock card appear.
 const lockedNotice = (level: number) => `Clearance L${level}+ required.`;
 
+// The close that belongs to this block, skipping blocks of the same level inside
+// it. Without one the block stays locked to the end of the text.
+const findClose = (text: string, bodyStart: number, level: number) => {
+  const marker = new RegExp(`\\[L${level}\\+(?:\\s+track=[a-zA-Z]+)?\\]|\\[/L${level}\\+\\]`, 'g');
+  marker.lastIndex = bodyStart;
+  let depth = 1;
+  for (let match = marker.exec(text); match; match = marker.exec(text)) {
+    depth += match[0].startsWith('[/') ? -1 : 1;
+    if (depth === 0) return match.index;
+  }
+  return -1;
+};
+
 const mapLocked = (text: string, readerLevel: number, locked: (open: string, level: number, close: string) => string): string => {
   let result = '';
   let rest = text;
@@ -17,8 +30,7 @@ const mapLocked = (text: string, readerLevel: number, locked: (open: string, lev
     const level = Number(match[1]);
     const close = `[/L${level}+]`;
     const bodyStart = match.index + match[0].length;
-    // A block that is never closed stays locked to the end of the text.
-    const closeAt = rest.indexOf(close, bodyStart);
+    const closeAt = findClose(rest, bodyStart, level);
     const body = closeAt === -1 ? rest.slice(bodyStart) : rest.slice(bodyStart, closeAt);
     result += rest.slice(0, match.index);
     result += readerLevel >= level
