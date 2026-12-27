@@ -14,6 +14,7 @@ import { paginated, parsePagination } from '../../utils/pagination.js';
 import { normalizeUserRole, serializeUser } from '../../utils/serializers.js';
 import { ensureInstituteMembership, syncDivisionMembership } from '../chat/service.js';
 import { createNotification } from '../notifications/service.js';
+import { eraseAccount } from '../personnel/erase.js';
 import { restoreExpiredAccountStatus, updateAccountStatus } from '../personnel/service.js';
 import { writeAudit } from '../../utils/audit.js';
 import { createSecuritySession, revokeSecuritySessions, touchSecuritySession } from '../../security/sessions/session-service.js';
@@ -21,6 +22,7 @@ import { recordSecurityEvent } from '../../security/audit/events.js';
 import { securityFeatures } from '../../security/config.js';
 import { requireTurnstile } from '../../security/turnstile.js';
 import { signWardSession, verifyWardSession } from '../../security/sessions/ward-session.js';
+import { wardOrder } from '../../security/sessions/ward-order.js';
 import { securityLimiters } from '../../security/rate-limit/limiters.js';
 
 let activeBcryptOps = 0;
@@ -64,6 +66,12 @@ const refreshSchema = z.object({
 });
 const wardWebsiteSchema = z.object({
   refreshToken: z.string().min(10)
+});
+const wardOrderSchema = z.object({
+  order: z.string().min(10).max(4096)
+});
+const wardPasswordSchema = wardOrderSchema.extend({
+  newPassword: z.string().min(12).max(128)
 });
 const forgotPasswordSchema = z.object({
   email: z.string().email()
@@ -373,6 +381,37 @@ authRouter.post('/ward-session/website', authRateLimiter, validateBody(wardWebsi
   }
   const tokens = await issueTokens(user, req, session.id);
   return ok(res, { ...tokens, user: { ...serializeUser(user), role: normalizeUserRole(user.role, user.level) } });
+});
+
+// WARD's owner can replace a password without the old one. WARD sends this once
+// to lock the account and again with the password that the person then chose.
+authRouter.post('/ward-password', securityLimiters.wardOrder, validateBody(wardPasswordSchema), wardOrder('password'), async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: res.locals.userId } });
+  if (!user || user.isBot) return fail(res, 404, 'This website account no longer exists', 'NOT_FOUND');
+  if (user.accountStatus === AccountStatus.deleted) {
+    return fail(res, 409, 'This account was deleted on the website, so it cannot get a new password', 'ACCOUNT_DELETED');
+  }
+  const passwordHash = await withBcryptGuard<string>(res, () => bcrypt.hash(req.body.newPassword, 12));
+  if (!passwordHash) return;
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
+    // An earlier request would otherwise still put its own password into use.
+    await (tx as any).passwordResetRequest.updateMany({
+      where: { targetUserId: user.id, status: { in: ['pending', 'approved'] } },
+      data: { status: 'rejected' }
+    });
+    await tx.refreshToken.deleteMany({ where: { userId: user.id } });
+    await writeAudit(tx, { actor: 'WARD', action: 'auth.ward-password', entity: 'User', entityId: user.id });
+  });
+  await revokeSecuritySessions({ userId: user.id, reason: 'Password reset in WARD' });
+  return ok(res, { changed: true });
+});
+
+// Erasing cannot be undone. What the person published stays available.
+authRouter.post('/ward-erase', securityLimiters.wardOrder, validateBody(wardOrderSchema), wardOrder('erase'), async (_req, res) => {
+  const refusal = await eraseAccount(res.locals.userId);
+  if (refusal) return fail(res, 409, refusal, 'CONFLICT');
+  return ok(res, { erased: true });
 });
 
 authRouter.post('/guest', securityLimiters.guest, async (_req, res) => {

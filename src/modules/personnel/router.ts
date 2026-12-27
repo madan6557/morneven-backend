@@ -20,6 +20,7 @@ import {
   restoreExpiredAccountStatuses,
   updateAccountStatus
 } from './service.js';
+import { erasedAccount } from './erase.js';
 import { emitToMatchingClients, emitToUsers } from '../../realtime/events.js';
 import { createNotification } from '../notifications/service.js';
 import { roleForLevel } from '../../utils/serializers.js';
@@ -172,6 +173,7 @@ personnelRouter.get('/', auth, async (req, res) => {
   await restoreExpiredAccountStatuses(prisma);
   const { track, level, q, status } = req.query;
   const where: Prisma.UserWhereInput = {
+    NOT: erasedAccount,
     ...(track ? { track: track as Track } : {}),
     ...(level ? { level: Number(level) } : {}),
     ...(status ? { accountStatus: status as AccountStatus } : {}),

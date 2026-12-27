@@ -41,7 +41,7 @@ export const securityRouteLimiter = (
 
 // WARD asks for all its users from one address, always with a signed token.
 const isAuthSessionRead = (req: Request) =>
-  (req.method === 'GET' && req.path === '/me') || req.path === '/ward-session';
+  (req.method === 'GET' && req.path === '/me') || ['/ward-session', '/ward-password', '/ward-erase'].includes(req.path);
 const isInternalMigrationRoute = (req: Request) => req.path.startsWith('/migration/');
 
 export const securityLimiters = {
@@ -51,6 +51,8 @@ export const securityLimiters = {
     strikeWeight: 2,
     skip: isAuthSessionRead
   }),
+  // The owner may handle many accounts in a row, but refused orders cost work too.
+  wardOrder: securityRouteLimiter('ward-order', { windowMs: 15 * 60 * 1000, max: 60 }),
   guest: securityRouteLimiter('guest', {
     windowMs: 5 * 60 * 1000,
     max: 15,
