@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -28,6 +28,8 @@ test('local storage works without cloud configuration', async (t) => {
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(chunk);
   assert.deepEqual(Buffer.concat(chunks), buffer);
+  await mkdir(join(directory, 'lost+found'));
+  await writeFile(join(directory, 'lost+found', '#12'), 'recovered');
   assert.deepEqual((await storage.listStorageObjects()).map((f) => f.objectPath), [objectPath]);
   await storage.deleteFileFromStorage(objectPath);
   assert.deepEqual(await storage.listStorageObjects(), []);

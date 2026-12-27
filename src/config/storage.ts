@@ -334,6 +334,8 @@ const walkLocalStorage = async (rootPath: string, prefix = ''): Promise<StorageO
       const fullPath = path.join(rootPath, dirent.name);
       const objectPath = prefix ? `${prefix}/${dirent.name}` : dirent.name;
       if (dirent.isSymbolicLink()) return [];
+      // Every ext4 volume has this system folder at its root, and only root can open it.
+      if (!prefix && dirent.name === 'lost+found') return [];
       if (dirent.isDirectory()) {
         return walkLocalStorage(fullPath, objectPath);
       }
