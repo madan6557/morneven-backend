@@ -73,6 +73,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push immutable image to GHCR
+        id: push_ghcr
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
@@ -83,8 +84,33 @@ jobs:
           docker push "${IMAGE}:sha-${SHORT_SHA}"
           DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:sha-${SHORT_SHA}")"
           echo "IMMUTABLE_IMAGE=${DIGEST}"
+          echo "image=${DIGEST}" >> "$GITHUB_OUTPUT"
           echo "### Published GHCR Image" >> "$GITHUB_STEP_SUMMARY"
           echo "\`${DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Trigger HIVE deploy webhook
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DEPLOY_URL: ${{ vars.MORNEVEN_DEPLOY_URL }}
+          DEPLOY_SECRET: ${{ secrets.MORNEVEN_DEPLOY_SECRET }}
+          IMMUTABLE_IMAGE: ${{ steps.push_ghcr.outputs.image }}
+        run: |
+          if [ -z "$DEPLOY_URL" ] || [ -z "$DEPLOY_SECRET" ]; then
+            echo "MORNEVEN_DEPLOY_URL or MORNEVEN_DEPLOY_SECRET not configured; skipping HIVE webhook trigger."
+            exit 0
+          fi
+          body=$(jq -nc \
+            --arg image "$IMMUTABLE_IMAGE" \
+            --arg commit "$GITHUB_SHA" \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg ref "$GITHUB_REF" \
+            --arg delivery "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --argjson timestamp "$(date +%s)" \
+            '$ARGS.named')
+          signature=$(printf %s "$body" | openssl dgst -sha256 -hmac "$DEPLOY_SECRET" -hex | sed 's/.* //')
+          curl --fail --silent --show-error -X POST "$DEPLOY_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Hub-Signature-256: sha256=$signature" \
+            --data-raw "$body"
 
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

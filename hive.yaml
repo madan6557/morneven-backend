@@ -4,3 +4,4 @@ deploy:
   cpu: 400
   memory: 256
   restartPolicy: unless-stopped
+  autoDeploy: true
