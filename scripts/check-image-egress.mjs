@@ -1,4 +1,4 @@
-// Fails when the image's fetch() skips HTTPS_PROXY, the only way out of a HIVE container.
+// Fails when the image's HTTP client skips HTTPS_PROXY, the only way out of a HIVE container.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 
@@ -15,9 +15,13 @@ proxy.on('connect', (req, socket) => {
 await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve));
 
 const url = `http://127.0.0.1:${proxy.address().port}`;
-const request = `fetch('https://${target}/', { signal: AbortSignal.timeout(8000) }).catch(() => {})`;
 await new Promise((resolve, reject) => {
-  const args = ['run', '--rm', '--network', 'host', '-e', `HTTPS_PROXY=${url}`, image, 'node', '-e', request];
+  const args = [
+    'run', '--rm', '--network', 'host',
+    '-e', `HTTPS_PROXY=${url}`,
+    image,
+    '/app/morneven-backend', '--probe-egress', `https://${target}/`,
+  ];
   spawn('docker', args, { stdio: 'inherit' }).on('error', reject).on('exit', resolve);
 });
 proxy.close();

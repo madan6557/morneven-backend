@@ -1,6 +1,6 @@
 deploy:
   port: 8080
   healthPath: /health
-  cpu: 750
-  memory: 768
+  cpu: 400
+  memory: 256
   restartPolicy: unless-stopped
