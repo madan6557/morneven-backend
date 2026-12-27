@@ -64,6 +64,7 @@ func (s *Service) Router() http.Handler {
 	r.Get("/{id}", s.get)
 	r.With(auth.Allow(auth.CanWriteProjects)).Post("/", s.create)
 	r.With(auth.Allow(auth.CanWriteProjects)).Put("/{id}", s.update)
+	r.With(auth.Allow(func(u *auth.AuthUser) bool { return u.Level == 7 || (u.Level == 6 && u.Track == "executive") })).Post("/{id}/archive", s.archive)
 	r.With(auth.Allow(auth.CanWriteProjects)).Delete("/{id}", s.remove)
 	r.Post("/{id}/comments", s.addComment)
 	r.Put("/{id}/comments/{commentId}", s.editComment)
@@ -309,6 +310,23 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request) {
 	_ = security.WriteAudit(r.Context(), tx, u.Username, "project.update", "Project", id, nil)
 	_ = tx.Commit(r.Context())
 	item, _ := s.loadOne(r.Context(), id, u.Level, true)
+	httpapi.OK(w, item)
+}
+
+func (s *Service) archive(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	tag, err := s.Pool.Exec(r.Context(), `UPDATE "Project" SET "archived"=true,"updatedAt"=now() WHERE "id"=$1`, id)
+	if err != nil || tag.RowsAffected() == 0 {
+		httpapi.Fail(w, http.StatusNotFound, "Project not found", "NOT_FOUND")
+		return
+	}
+	u := auth.UserFromContext(r.Context())
+	_ = security.WriteAudit(r.Context(), s.Pool, u.Username, "project.archive", "Project", id, nil)
+	item, err := s.loadOne(r.Context(), id, u.Level, false)
+	if err != nil {
+		httpapi.Fail(w, http.StatusNotFound, "Project not found", "NOT_FOUND")
+		return
+	}
 	httpapi.OK(w, item)
 }
 

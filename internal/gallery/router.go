@@ -34,7 +34,11 @@ func (s *Service) Router() http.Handler {
 	r.With(auth.Allow(auth.CanWriteGallery)).Delete("/{id}", s.remove)
 	r.Post("/{id}/reaction", s.react)
 	r.Post("/{id}/comments", s.addComment)
+	r.Put("/{id}/comments/{commentId}", s.editComment)
 	r.Delete("/{id}/comments/{commentId}", s.deleteComment)
+	r.Post("/{id}/comments/{commentId}/replies", s.addReply)
+	r.Put("/{id}/comments/{commentId}/replies/{replyId}", s.editReply)
+	r.Delete("/{id}/comments/{commentId}/replies/{replyId}", s.deleteReply)
 	return r
 }
 
@@ -291,6 +295,33 @@ func (s *Service) addComment(w http.ResponseWriter, r *http.Request) {
 	httpapi.OK(w, item)
 }
 
+func (s *Service) editComment(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	cid := chi.URLParam(r, "commentId")
+	u := auth.UserFromContext(r.Context())
+	if u == nil || u.ID == "guest" {
+		httpapi.Fail(w, http.StatusForbidden, "Forbidden", "FORBIDDEN")
+		return
+	}
+	var body struct{ Text string `json:"text"` }
+	if err := httpapi.DecodeJSON(r, &body); err != nil || strings.TrimSpace(body.Text) == "" {
+		httpapi.Fail(w, http.StatusUnprocessableEntity, "Comment text required", "VALIDATION_ERROR")
+		return
+	}
+	var authorID string
+	if s.Pool.QueryRow(r.Context(), `SELECT "authorId" FROM "Comment" WHERE "id"=$1 AND "entityType"='gallery' AND "entityId"=$2`, cid, id).Scan(&authorID) != nil {
+		httpapi.Fail(w, http.StatusNotFound, "Comment not found", "NOT_FOUND")
+		return
+	}
+	if authorID != u.ID {
+		httpapi.Fail(w, http.StatusForbidden, "Only the comment owner can edit this discussion item", "FORBIDDEN")
+		return
+	}
+	_, _ = s.Pool.Exec(r.Context(), `UPDATE "Comment" SET "text"=$2 WHERE "id"=$1`, cid, strings.TrimSpace(body.Text))
+	item, _ := s.loadOne(r.Context(), id, u, true)
+	httpapi.OK(w, item)
+}
+
 func (s *Service) deleteComment(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	cid := chi.URLParam(r, "commentId")
@@ -305,6 +336,82 @@ func (s *Service) deleteComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = s.Pool.Exec(r.Context(), `DELETE FROM "Comment" WHERE "id"=$1`, cid)
+	item, _ := s.loadOne(r.Context(), id, u, true)
+	httpapi.OK(w, item)
+}
+
+func (s *Service) addReply(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	cid := chi.URLParam(r, "commentId")
+	u := auth.UserFromContext(r.Context())
+	if u == nil || u.ID == "guest" {
+		httpapi.Fail(w, http.StatusForbidden, "Forbidden", "FORBIDDEN")
+		return
+	}
+	var body struct{ Text string `json:"text"` }
+	if err := httpapi.DecodeJSON(r, &body); err != nil || strings.TrimSpace(body.Text) == "" {
+		httpapi.Fail(w, http.StatusUnprocessableEntity, "Reply text required", "VALIDATION_ERROR")
+		return
+	}
+	var exists string
+	if s.Pool.QueryRow(r.Context(), `SELECT "id" FROM "Comment" WHERE "id"=$1 AND "entityType"='gallery' AND "entityId"=$2`, cid, id).Scan(&exists) != nil {
+		httpapi.Fail(w, http.StatusNotFound, "Comment not found", "NOT_FOUND")
+		return
+	}
+	_, _ = s.Pool.Exec(r.Context(), `INSERT INTO "Reply" ("id","commentId","authorId","text","createdAt") VALUES ($1,$2,$3,$4,now())`, uuid.NewString(), cid, u.ID, strings.TrimSpace(body.Text))
+	item, _ := s.loadOne(r.Context(), id, u, true)
+	httpapi.OK(w, item)
+}
+
+func (s *Service) editReply(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	cid := chi.URLParam(r, "commentId")
+	rid := chi.URLParam(r, "replyId")
+	u := auth.UserFromContext(r.Context())
+	if u == nil || u.ID == "guest" {
+		httpapi.Fail(w, http.StatusForbidden, "Forbidden", "FORBIDDEN")
+		return
+	}
+	var body struct{ Text string `json:"text"` }
+	if err := httpapi.DecodeJSON(r, &body); err != nil || strings.TrimSpace(body.Text) == "" {
+		httpapi.Fail(w, http.StatusUnprocessableEntity, "Reply text required", "VALIDATION_ERROR")
+		return
+	}
+	var authorID string
+	if s.Pool.QueryRow(r.Context(), `
+		SELECT rp."authorId" FROM "Reply" rp
+		JOIN "Comment" c ON c."id"=rp."commentId"
+		WHERE rp."id"=$1 AND rp."commentId"=$2 AND c."entityType"='gallery' AND c."entityId"=$3`, rid, cid, id).Scan(&authorID) != nil {
+		httpapi.Fail(w, http.StatusNotFound, "Reply not found", "NOT_FOUND")
+		return
+	}
+	if authorID != u.ID {
+		httpapi.Fail(w, http.StatusForbidden, "Only the reply owner can edit this discussion item", "FORBIDDEN")
+		return
+	}
+	_, _ = s.Pool.Exec(r.Context(), `UPDATE "Reply" SET "text"=$2 WHERE "id"=$1`, rid, strings.TrimSpace(body.Text))
+	item, _ := s.loadOne(r.Context(), id, u, true)
+	httpapi.OK(w, item)
+}
+
+func (s *Service) deleteReply(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	cid := chi.URLParam(r, "commentId")
+	rid := chi.URLParam(r, "replyId")
+	u := auth.UserFromContext(r.Context())
+	var authorID string
+	if s.Pool.QueryRow(r.Context(), `
+		SELECT rp."authorId" FROM "Reply" rp
+		JOIN "Comment" c ON c."id"=rp."commentId"
+		WHERE rp."id"=$1 AND rp."commentId"=$2 AND c."entityType"='gallery' AND c."entityId"=$3`, rid, cid, id).Scan(&authorID) != nil {
+		httpapi.Fail(w, http.StatusNotFound, "Reply not found", "NOT_FOUND")
+		return
+	}
+	if authorID != u.ID && !auth.CanModerateDiscussion(u) {
+		httpapi.Fail(w, http.StatusForbidden, "Forbidden", "FORBIDDEN")
+		return
+	}
+	_, _ = s.Pool.Exec(r.Context(), `DELETE FROM "Reply" WHERE "id"=$1`, rid)
 	item, _ := s.loadOne(r.Context(), id, u, true)
 	httpapi.OK(w, item)
 }

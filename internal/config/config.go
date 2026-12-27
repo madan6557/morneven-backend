@@ -79,9 +79,12 @@ type Config struct {
 	BotManagerKey       string
 	BotManagerEncKey    string
 	BotManagerSyncToken string
-	LegacyBotRuntime    bool
-	ZeroClawBaseURL     string
-	ZeroClawReloadToken string
+	LegacyBotRuntime       bool
+	ZeroClawBaseURL        string
+	ZeroClawReloadToken    string
+	ZeroClawInternalToken  string
+	ZeroClawInternalHeader string
+	WardOrigin             string
 }
 
 func (c *Config) IsProd() bool {
@@ -415,8 +418,11 @@ func LoadFromLookup(getenv func(string) string) (*Config, error) {
 		BotManagerKey:       botKey,
 		BotManagerEncKey:    botEncKey,
 		BotManagerSyncToken: botSyncTok,
-		LegacyBotRuntime:    boolVal("MORNEVEN_LEGACY_BOT_RUNTIME_ENABLED", true),
-		ZeroClawBaseURL:     zeroClawURL,
-		ZeroClawReloadToken: zcReloadTok,
+		LegacyBotRuntime:       boolVal("MORNEVEN_LEGACY_BOT_RUNTIME_ENABLED", true),
+		ZeroClawBaseURL:        zeroClawURL,
+		ZeroClawReloadToken:    zcReloadTok,
+		ZeroClawInternalToken:  getenv("ZEROCLAW_INTERNAL_TOKEN"),
+		ZeroClawInternalHeader: str("ZEROCLAW_INTERNAL_HEADER", "x-zeroclaw-token"),
+		WardOrigin:             strings.TrimRight(str("WARD_ORIGIN", "https://ward.morneven.com"), "/"),
 	}, nil
 }

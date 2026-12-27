@@ -171,7 +171,7 @@ func main() {
 			api.With(limiters.API.Middleware, httpapi.PublicEdgeCache).Mount("/lore", loreSvc.Router())
 			api.With(limiters.API.Middleware, httpapi.PublicEdgeCache).Mount("/gallery", gallerySvc.Router())
 			api.With(limiters.API.Middleware).Mount("/sync", syncmod.Router(database.Pool, authSvc))
-			api.With(limiters.API.Middleware).Mount("/workspaces", workspace.Router(database.Pool, authSvc))
+			api.With(limiters.API.Middleware).Mount("/workspaces", workspace.Router(database.Pool, authSvc, cfg))
 			api.With(limiters.PublicRead.Middleware, httpapi.PublicEdgeCache).Mount("/map", mapmod.Router(cfg, database.Pool, authSvc, mapSync, pulseHub))
 			api.With(limiters.API.Middleware).Mount("/personnel", personnel.Router(database.Pool, authSvc, hub.Presence))
 			api.With(limiters.Admin.Middleware).Mount("/settings", settings.Router(cfg, database.Pool, authSvc))
@@ -180,7 +180,7 @@ func main() {
 			api.With(limiters.Management.Middleware).Mount("/mgmt", management.Router(database.Pool, authSvc))
 			api.With(limiters.Management.Middleware).Mount("/management", management.Router(database.Pool, authSvc))
 			api.With(limiters.API.Middleware).Mount("/notifications", notifications.Router(database.Pool, authSvc))
-			api.With(limiters.Chat.Middleware).Mount("/chat", chat.Router(database.Pool, authSvc, hub))
+			api.With(limiters.Chat.Middleware).Mount("/chat", chat.Router(database.Pool, authSvc, hub, cfg))
 			api.With(limiters.API.Middleware).Mount("/me", me.Router(database.Pool, authSvc))
 			api.With(limiters.PublicRead.Middleware, httpapi.PublicEdgeCache).Mount("/content-stats", contentstats.Router(database.Pool, authSvc))
 			api.With(limiters.API.Middleware).Mount("/content-authorship", authorship.Router(database.Pool, authSvc))
@@ -195,7 +195,9 @@ func main() {
 	}
 	mountAPI("/api")
 	mountAPI("/v1")
+	r.Mount("/v1/bot-runtime/jobs/{id}/content", memberbots.BotContentRouter(database.Pool))
 	r.Mount("/v1/bot-runtime", memberbots.RuntimeRouter(database.Pool))
+	r.Mount("/v1/bot-api/content", memberbots.BotAPIContentRouter(database.Pool))
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		httpapi.Fail(w, http.StatusNotFound, "Route not found", "NOT_FOUND")

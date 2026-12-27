@@ -30,6 +30,8 @@ func (s *Service) Router() http.Handler {
 	r.Get("/ward-session", s.handleGetWardSession)
 	r.Delete("/ward-session", s.handleDeleteWardSession)
 	r.With(authLim).Post("/ward-session/website", s.handleWardWebsite)
+	r.With(authLim).Post("/ward-password", s.handleWardPassword)
+	r.With(authLim).Post("/ward-erase", s.handleWardErase)
 	r.With(s.Limiters.Guest.Middleware).Post("/guest", s.handleGuest)
 	r.With(s.Middleware).Post("/logout", s.handleLogout)
 	r.With(s.Middleware).Post("/validate-token", func(w http.ResponseWriter, r *http.Request) {

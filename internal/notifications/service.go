@@ -146,7 +146,27 @@ func Router(pool *pgxpool.Pool, authSvc *auth.Service) http.Handler {
 	r.Delete("/", func(w http.ResponseWriter, r *http.Request) {
 		u := auth.UserFromContext(r.Context())
 		tag, _ := pool.Exec(r.Context(), `DELETE FROM "Notification" WHERE "recipient"=$1`, u.Username)
-		httpapi.OK(w, map[string]int64{"deleted": tag.RowsAffected()})
+		bTag, _ := pool.Exec(r.Context(), `
+			INSERT INTO "NotificationRead" ("notificationId","username","readAt")
+			SELECT n."id", $1, now() FROM "Notification" n
+			WHERE n."recipient"='*' AND NOT EXISTS (SELECT 1 FROM "NotificationRead" r WHERE r."notificationId"=n."id" AND r."username"=$1)`, u.Username)
+		httpapi.OK(w, map[string]int64{"deleted": tag.RowsAffected() + bTag.RowsAffected()})
+	})
+
+	r.Delete("/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+		u := auth.UserFromContext(r.Context())
+		var recipient string
+		if pool.QueryRow(r.Context(), `SELECT "recipient" FROM "Notification" WHERE "id"=$1 AND ("recipient"=$2 OR "recipient"='*')`, id, u.Username).Scan(&recipient) != nil {
+			httpapi.Fail(w, http.StatusNotFound, "Notification not found", "NOT_FOUND")
+			return
+		}
+		if recipient == "*" {
+			_, _ = pool.Exec(r.Context(), `INSERT INTO "NotificationRead" ("notificationId","username","readAt") VALUES ($1,$2,now()) ON CONFLICT ("notificationId","username") DO UPDATE SET "readAt"=now()`, id, u.Username)
+		} else {
+			_, _ = pool.Exec(r.Context(), `DELETE FROM "Notification" WHERE "id"=$1`, id)
+		}
+		httpapi.OK(w, map[string]int{"deleted": 1})
 	})
 
 	return r

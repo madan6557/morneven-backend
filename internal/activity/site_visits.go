@@ -117,5 +117,62 @@ func Router(pool *pgxpool.Pool, authSvc *auth.Service) http.Handler {
 		httpapi.OK(w, map[string]any{"buckets": buckets, "totalHits": total})
 	})
 
+	r.Get("/overview", func(w http.ResponseWriter, r *http.Request) {
+		u := auth.UserFromContext(r.Context())
+		if u == nil || u.ID == "guest" {
+			httpapi.Fail(w, http.StatusForbidden, "Registered account access required", "FORBIDDEN")
+			return
+		}
+		var galleryCount, loreCount, comments, replies, views, likes, dislikes, stars int
+		_ = pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM "GalleryItem"`).Scan(&galleryCount)
+		_ = pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM "LoreItem"`).Scan(&loreCount)
+		_ = pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM "Comment"`).Scan(&comments)
+		_ = pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM "Reply"`).Scan(&replies)
+		_ = pool.QueryRow(r.Context(), `SELECT COALESCE(SUM("views"),0), COALESCE(SUM("likes"),0), COALESCE(SUM("dislikes"),0), COALESCE(SUM("stars"),0) FROM "ContentMetric"`).Scan(&views, &likes, &dislikes, &stars)
+		httpapi.OK(w, map[string]any{
+			"totals": map[string]int{
+				"content":  galleryCount + loreCount,
+				"gallery":  galleryCount,
+				"lore":     loreCount,
+				"comments": comments + replies,
+				"views":    views,
+				"likes":    likes,
+				"dislikes": dislikes,
+				"stars":    stars,
+			},
+			"leaders": []any{},
+		})
+	})
+
+	r.Get("/content/{entityType}/{entityId}", func(w http.ResponseWriter, r *http.Request) {
+		u := auth.UserFromContext(r.Context())
+		if u == nil || u.ID == "guest" {
+			httpapi.Fail(w, http.StatusForbidden, "Registered account access required", "FORBIDDEN")
+			return
+		}
+		et := chi.URLParam(r, "entityType")
+		eid := chi.URLParam(r, "entityId")
+		var views, likes, dislikes, stars int
+		_ = pool.QueryRow(r.Context(), `SELECT "views","likes","dislikes","stars" FROM "ContentMetric" WHERE "entityType"=$1::"EntityType" AND "entityId"=$2`, et, eid).Scan(&views, &likes, &dislikes, &stars)
+		var title, thumb, subtitle string
+		var dt time.Time
+		if et == "gallery" {
+			if pool.QueryRow(r.Context(), `SELECT "title","thumbnail","caption","uploadDate" FROM "GalleryItem" WHERE "id"=$1`, eid).Scan(&title, &thumb, &subtitle, &dt) != nil {
+				httpapi.Fail(w, http.StatusNotFound, "Activity content not found", "NOT_FOUND")
+				return
+			}
+		} else {
+			if pool.QueryRow(r.Context(), `SELECT "name",COALESCE("thumbnail",''),COALESCE("type","shortDesc"),"createdAt" FROM "LoreItem" WHERE "id"=$1 AND "category"=$2::"EntityType"`, eid, et).Scan(&title, &thumb, &subtitle, &dt) != nil {
+				httpapi.Fail(w, http.StatusNotFound, "Activity content not found", "NOT_FOUND")
+				return
+			}
+		}
+		httpapi.OK(w, map[string]any{
+			"id": eid, "entityType": et, "title": title, "thumbnail": thumb, "subtitle": subtitle,
+			"date": httpapi.FormatDate(dt), "views": views, "likes": likes, "dislikes": dislikes, "stars": stars,
+			"viewers": []any{}, "likedBy": []any{}, "dislikedBy": []any{}, "starredBy": []any{}, "discussion": []any{},
+		})
+	})
+
 	return r
 }

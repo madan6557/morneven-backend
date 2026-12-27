@@ -108,5 +108,123 @@ func Router(pool *pgxpool.Pool, authSvc *auth.Service) http.Handler {
 		httpapi.OK(w, out)
 	})
 
+	r.Get("/requests/pending-count", func(w http.ResponseWriter, r *http.Request) {
+		u := auth.UserFromContext(r.Context())
+		if u.Level < 1 {
+			httpapi.Fail(w, http.StatusForbidden, "Personnel access required", "FORBIDDEN")
+			return
+		}
+		var count int
+		if u.Level >= 7 {
+			_ = pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM "ManagementRequest" WHERE "status"='pending' AND "requester"<>$1`, u.Username).Scan(&count)
+		} else if u.Level >= 4 {
+			_ = pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM "ManagementRequest" WHERE "status"='pending' AND "requester"<>$1 AND "requesterTrack"=$2::"Track"`, u.Username, u.Track).Scan(&count)
+		}
+		httpapi.OK(w, map[string]int{"count": count})
+	})
+
+	r.Delete("/requests/mine/history", func(w http.ResponseWriter, r *http.Request) {
+		u := auth.UserFromContext(r.Context())
+		if u.Level < 1 {
+			httpapi.Fail(w, http.StatusForbidden, "Personnel access required", "FORBIDDEN")
+			return
+		}
+		tag, err := pool.Exec(r.Context(), `DELETE FROM "ManagementRequest" WHERE "requester"=$1 AND "status"<>'pending'`, u.Username)
+		if err != nil {
+			httpapi.Fail(w, http.StatusInternalServerError, "Failed to clear history", "INTERNAL_SERVER_ERROR")
+			return
+		}
+		httpapi.OK(w, map[string]int64{"deleted": tag.RowsAffected()})
+	})
+
+	r.Delete("/requests/{id}", func(w http.ResponseWriter, r *http.Request) {
+		u := auth.UserFromContext(r.Context())
+		if u.Level < 1 {
+			httpapi.Fail(w, http.StatusForbidden, "Personnel access required", "FORBIDDEN")
+			return
+		}
+		id := chi.URLParam(r, "id")
+		var requester, status string
+		if pool.QueryRow(r.Context(), `SELECT "requester","status" FROM "ManagementRequest" WHERE "id"=$1`, id).Scan(&requester, &status) != nil {
+			httpapi.Fail(w, http.StatusNotFound, "Request not found", "NOT_FOUND")
+			return
+		}
+		if requester != u.Username {
+			httpapi.Fail(w, http.StatusForbidden, "Only the requester can delete their own history item", "FORBIDDEN")
+			return
+		}
+		if status == "pending" {
+			httpapi.Fail(w, http.StatusConflict, "Pending management requests cannot be deleted from history", "CONFLICT")
+			return
+		}
+		_, _ = pool.Exec(r.Context(), `DELETE FROM "ManagementRequest" WHERE "id"=$1`, id)
+		httpapi.OK(w, map[string]any{"id": id, "deleted": true})
+	})
+
+	r.Post("/teams", func(w http.ResponseWriter, r *http.Request) {
+		u := auth.UserFromContext(r.Context())
+		if u.Level < 3 {
+			httpapi.Fail(w, http.StatusForbidden, "PL3 access required", "FORBIDDEN")
+			return
+		}
+		var body struct {
+			Name    string   `json:"name"`
+			Members []string `json:"members"`
+		}
+		if err := httpapi.DecodeJSON(r, &body); err != nil || body.Name == "" || len(body.Members) == 0 || len(body.Members) > 4 {
+			httpapi.Fail(w, http.StatusUnprocessableEntity, "Validation failed", "VALIDATION_ERROR")
+			return
+		}
+		seen := map[string]bool{}
+		filtered := []string{}
+		for _, m := range body.Members {
+			if m != "" && m != u.Username && !seen[m] {
+				seen[m] = true
+				filtered = append(filtered, m)
+			}
+		}
+		membersJSON, _ := json.Marshal(filtered)
+		id := uuid.NewString()
+		yr := time.Now().UTC().Year()
+		_, err := pool.Exec(r.Context(), `
+			INSERT INTO "Team" ("id","name","leader","members","track","cycleYear","completed","createdAt")
+			VALUES ($1,$2,$3,$4,$5::"Track",$6,0,now())`, id, body.Name, u.Username, membersJSON, u.Track, yr)
+		if err != nil {
+			httpapi.Fail(w, http.StatusInternalServerError, "Failed to create team", "INTERNAL_SERVER_ERROR")
+			return
+		}
+		httpapi.OKStatus(w, http.StatusCreated, map[string]any{
+			"id": id, "name": body.Name, "leader": u.Username, "members": filtered, "track": u.Track, "cycleYear": yr, "completed": 0,
+		})
+	})
+
+	r.Get("/quotas/{username}", func(w http.ResponseWriter, r *http.Request) {
+		target := chi.URLParam(r, "username")
+		u := auth.UserFromContext(r.Context())
+		if u.Username != target && u.Level < 4 {
+			httpapi.Fail(w, http.StatusForbidden, "Forbidden", "FORBIDDEN")
+			return
+		}
+		var monthlyRaw, yearlyRaw, supRaw []byte
+		err := pool.QueryRow(r.Context(), `SELECT "monthly","yearly","supervised" FROM "QuotaRecord" WHERE "username"=$1`, target).Scan(&monthlyRaw, &yearlyRaw, &supRaw)
+		monthly := map[string]int{}
+		yearly := map[string]int{}
+		sup := map[string]int{}
+		if err == nil {
+			_ = json.Unmarshal(monthlyRaw, &monthly)
+			_ = json.Unmarshal(yearlyRaw, &yearly)
+			_ = json.Unmarshal(supRaw, &sup)
+		}
+		now := time.Now().UTC()
+		mKey := now.Format("2006-01")
+		yKey := now.Format("2006")
+		httpapi.OK(w, map[string]any{
+			"username": target, "monthly": monthly, "yearly": yearly, "supervised": sup,
+			"pl2": map[string]any{"met": monthly[mKey] >= 1, "count": monthly[mKey]},
+			"pl3": map[string]any{"met": yearly[yKey] >= 1, "count": yearly[yKey]},
+			"pl4": map[string]any{"met": sup[yKey] >= 2, "count": sup[yKey], "target": 2},
+		})
+	})
+
 	return r
 }

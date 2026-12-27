@@ -379,6 +379,133 @@ func Router(pool *pgxpool.Pool, authSvc *auth.Service) http.Handler {
 		sort.SliceStable(items, func(i, j int) bool { return false })
 		httpapi.OK(w, httpapi.Paginated(items, p.Page, p.PageSize, total))
 	})
+	r.Get("/queue/{entityType}/{entityId}", func(w http.ResponseWriter, r *http.Request) {
+		viewer := auth.UserFromContext(r.Context())
+		if viewer == nil || viewer.Role == "guest" || !auth.CanModerateDiscussion(viewer) {
+			httpapi.Fail(w, http.StatusForbidden, "Moderator PL6 or PL7 required", "FORBIDDEN")
+			return
+		}
+		et := chi.URLParam(r, "entityType")
+		eid := chi.URLParam(r, "entityId")
+		revs, _ := ReadContentRevisions(r.Context(), pool, []Key{{EntityType: et, EntityID: eid}})
+		info, ok := revs[et+":"+eid]
+		if !ok || info.OpID == nil || *info.OpID == viewer.ID {
+			httpapi.Fail(w, http.StatusNotFound, "Submission not found", "NOT_FOUND")
+			return
+		}
+		var status, ev *string
+		var upd time.Time
+		if pool.QueryRow(r.Context(), `SELECT "reviewStatus","evidence","updatedAt" FROM "ContentAuthorship" WHERE "entityType"=$1 AND "entityId"=$2`, et, eid).Scan(&status, &ev, &upd) != nil || status == nil || *status != "pending-review" || ev == nil {
+			httpapi.Fail(w, http.StatusNotFound, "Submission not found", "NOT_FOUND")
+			return
+		}
+		var opUsername string
+		if pool.QueryRow(r.Context(), `SELECT "username" FROM "User" WHERE "id"=$1`, *info.OpID).Scan(&opUsername) != nil {
+			httpapi.Fail(w, http.StatusNotFound, "Submission not found", "NOT_FOUND")
+			return
+		}
+		httpapi.OK(w, map[string]any{
+			"entityType": et, "entityId": eid, "title": info.Title,
+			"opUsername": opUsername, "submittedAt": httpapi.FormatISO(upd),
+			"revision": info.Revision, "submissionVersion": info.Revision, "evidence": *ev,
+		})
+	})
+	r.Post("/{entityType}/{entityId}/placeholder", func(w http.ResponseWriter, r *http.Request) {
+		et := chi.URLParam(r, "entityType")
+		eid := chi.URLParam(r, "entityId")
+		viewer := auth.UserFromContext(r.Context())
+		revs, _ := ReadContentRevisions(r.Context(), pool, []Key{{EntityType: et, EntityID: eid}})
+		info, ok := revs[et+":"+eid]
+		if !ok {
+			httpapi.Fail(w, http.StatusNotFound, "Content not found", "NOT_FOUND")
+			return
+		}
+		if info.OpID == nil || viewer == nil || viewer.Role == "guest" || *info.OpID != viewer.ID {
+			httpapi.Fail(w, http.StatusForbidden, "Only the recorded OP can mark this item", "CONTENT_OP_REQUIRED")
+			return
+		}
+		if err := MarkAIPlaceholder(r.Context(), pool, Key{EntityType: et, EntityID: eid}); err != nil {
+			httpapi.Fail(w, http.StatusInternalServerError, "Failed to update authorship", "INTERNAL_SERVER_ERROR")
+			return
+		}
+		httpapi.OK(w, map[string]any{"status": "ai-placeholder"})
+	})
+	r.Post("/{entityType}/{entityId}/submit", func(w http.ResponseWriter, r *http.Request) {
+		et := chi.URLParam(r, "entityType")
+		eid := chi.URLParam(r, "entityId")
+		viewer := auth.UserFromContext(r.Context())
+		var body struct {
+			Revision string `json:"revision"`
+			Evidence string `json:"evidence"`
+		}
+		if err := httpapi.DecodeJSON(r, &body); err != nil || len(body.Evidence) < 10 {
+			httpapi.Fail(w, http.StatusUnprocessableEntity, "Evidence is required", "VALIDATION_ERROR")
+			return
+		}
+		revs, _ := ReadContentRevisions(r.Context(), pool, []Key{{EntityType: et, EntityID: eid}})
+		info, ok := revs[et+":"+eid]
+		if !ok {
+			httpapi.Fail(w, http.StatusNotFound, "Content not found", "NOT_FOUND")
+			return
+		}
+		if info.OpID == nil || viewer == nil || viewer.Role == "guest" || *info.OpID != viewer.ID {
+			httpapi.Fail(w, http.StatusForbidden, "Only the recorded OP can submit this item", "CONTENT_OP_REQUIRED")
+			return
+		}
+		if body.Revision != "" && body.Revision != info.Revision {
+			httpapi.Fail(w, http.StatusConflict, "Content changed; reload and retry", "CONTENT_REVISION_CONFLICT")
+			return
+		}
+		_, err := pool.Exec(r.Context(), `
+			INSERT INTO "ContentAuthorship" ("entityType","entityId","reviewRevision","reviewStatus","evidence","reviewedById","reviewedAt","reviewNote","updatedAt")
+			VALUES ($1,$2,$3,'pending-review',$4,NULL,NULL,NULL,now())
+			ON CONFLICT ("entityType","entityId") DO UPDATE
+			SET "reviewRevision"=EXCLUDED."reviewRevision","reviewStatus"='pending-review',"evidence"=EXCLUDED."evidence","reviewedById"=NULL,"reviewedAt"=NULL,"reviewNote"=NULL,"updatedAt"=now()`,
+			et, eid, info.Revision, body.Evidence)
+		if err != nil {
+			httpapi.Fail(w, http.StatusInternalServerError, "Failed to submit authorship", "INTERNAL_SERVER_ERROR")
+			return
+		}
+		httpapi.OK(w, map[string]any{"status": "pending-review"})
+	})
+	r.Post("/{entityType}/{entityId}/attribute", func(w http.ResponseWriter, r *http.Request) {
+		et := chi.URLParam(r, "entityType")
+		eid := chi.URLParam(r, "entityId")
+		viewer := auth.UserFromContext(r.Context())
+		if viewer == nil || viewer.Role == "guest" || !auth.CanModerateDiscussion(viewer) {
+			httpapi.Fail(w, http.StatusForbidden, "Moderator PL6 or PL7 required", "FORBIDDEN")
+			return
+		}
+		var body struct {
+			Username string `json:"username"`
+			Note     string `json:"note"`
+		}
+		if err := httpapi.DecodeJSON(r, &body); err != nil || body.Username == "" || len(body.Note) < 10 {
+			httpapi.Fail(w, http.StatusUnprocessableEntity, "Username and note required", "VALIDATION_ERROR")
+			return
+		}
+		revs, _ := ReadContentRevisions(r.Context(), pool, []Key{{EntityType: et, EntityID: eid}})
+		info, ok := revs[et+":"+eid]
+		if !ok {
+			httpapi.Fail(w, http.StatusNotFound, "Content not found", "NOT_FOUND")
+			return
+		}
+		if info.OpID != nil {
+			httpapi.Fail(w, http.StatusConflict, "OP is already recorded", "OP_ALREADY_RECORDED")
+			return
+		}
+		var authorID string
+		if pool.QueryRow(r.Context(), `SELECT "id" FROM "User" WHERE lower("username")=lower($1) AND "id"<>$2 AND "isBot"=false AND "accountStatus"='active' AND "role"<>'guest' LIMIT 1`, body.Username, viewer.ID).Scan(&authorID) != nil {
+			httpapi.Fail(w, http.StatusUnprocessableEntity, "Active OP account not found", "OP_NOT_FOUND")
+			return
+		}
+		if et == "project" {
+			_, _ = pool.Exec(r.Context(), `UPDATE "Project" SET "creatorId"=$1 WHERE "id"=$2`, authorID, eid)
+		} else if et != "gallery" && et != "news" {
+			_, _ = pool.Exec(r.Context(), `UPDATE "LoreItem" SET "creatorId"=$1 WHERE "id"=$2 AND "category"=$3::"EntityType"`, authorID, eid, et)
+		}
+		httpapi.OK(w, map[string]any{"attributed": true})
+	})
 	r.With(auth.Allow(auth.IsPL7Author)).Post("/{entityType}/{entityId}/review", func(w http.ResponseWriter, r *http.Request) {
 		et := chi.URLParam(r, "entityType")
 		eid := chi.URLParam(r, "entityId")
