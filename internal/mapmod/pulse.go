@@ -255,6 +255,7 @@ func (p *PulseHub) HandleStream(w http.ResponseWriter, r *http.Request) {
 		p.mu.Unlock()
 	}()
 
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
 	h := w.Header()
 	h.Set("Content-Type", "text/event-stream")
 	h.Set("Cache-Control", "private, no-cache, no-transform")

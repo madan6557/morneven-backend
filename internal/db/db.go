@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -28,8 +29,44 @@ type DB struct {
 	readyWait  chan struct{}
 }
 
+// SanitizeDatabaseURL removes Prisma-specific query parameters (schema, connection_limit, etc.)
+// that pgx/libpq rejects as unrecognized PostgreSQL runtime parameters, and translates ?schema=X
+// into PostgreSQL's search_path parameter when search_path is not already set.
+func SanitizeDatabaseURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.RawQuery == "" {
+		return raw
+	}
+	q := u.Query()
+	prismaParams := []string{
+		"schema",
+		"connection_limit",
+		"pool_timeout",
+		"pgbouncer",
+		"statement_cache_size",
+		"socket_timeout",
+	}
+	schema := strings.TrimSpace(q.Get("schema"))
+	changed := false
+	for _, k := range prismaParams {
+		if q.Has(k) {
+			q.Del(k)
+			changed = true
+		}
+	}
+	if schema != "" && !q.Has("search_path") {
+		q.Set("search_path", schema)
+		changed = true
+	}
+	if !changed {
+		return raw
+	}
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
 func Connect(ctx context.Context, databaseURL string, maxConns int) (*DB, error) {
-	cfg, err := pgxpool.ParseConfig(databaseURL)
+	cfg, err := pgxpool.ParseConfig(SanitizeDatabaseURL(databaseURL))
 	if err != nil {
 		return nil, fmt.Errorf("parse DATABASE_URL: %w", err)
 	}
