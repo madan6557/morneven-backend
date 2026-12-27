@@ -63,7 +63,6 @@ const schema = z.object({
   MAX_UPLOAD_MB: z.coerce.number().int().positive().default(20),
   STORAGE_DRIVER: z.enum(['local', 'gcs', 's3']).default('local'),
   LOCAL_STORAGE_PATH: z.string().default('storage'),
-  LOCAL_STORAGE_BASE_PATH: z.string().default('/storage'),
   GCS_BUCKET_NAME: z.string().optional(),
   GCS_PROJECT_ID: z.string().optional(),
   S3_BUCKET_NAME: z.string().optional(),
@@ -174,7 +173,8 @@ export const env = {
   maxUploadMb: parsed.data.MAX_UPLOAD_MB,
   storageDriver: parsed.data.STORAGE_DRIVER,
   localStoragePath: parsed.data.LOCAL_STORAGE_PATH,
-  localStorageBasePath: parsed.data.LOCAL_STORAGE_BASE_PATH,
+  // Not configurable: the website and stored media URLs both use /storage.
+  localStorageBasePath: '/storage',
   gcsBucketName: parsed.data.GCS_BUCKET_NAME,
   gcsProjectId: parsed.data.GCS_PROJECT_ID,
   s3BucketName: parsed.data.S3_BUCKET_NAME,

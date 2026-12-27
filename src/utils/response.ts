@@ -8,4 +8,6 @@ export const fail = (
   message: string,
   errorCode = 'REQUEST_ERROR',
   errors?: unknown
-) => res.status(code).json({ success: false, message, errorCode, errors });
+) =>
+  // Without this, Cloudflare tells browsers to keep a missing image's 404 for 4 hours.
+  res.status(code).set('Cache-Control', 'no-store').json({ success: false, message, errorCode, errors });

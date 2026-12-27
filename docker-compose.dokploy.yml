@@ -93,7 +93,6 @@ services:
       MIGRATION_RATE_LIMIT_MAX: "5000"
       STORAGE_DRIVER: local
       LOCAL_STORAGE_PATH: /app/storage
-      LOCAL_STORAGE_BASE_PATH: /storage
       MAX_UPLOAD_MB: "20"
       MAX_DAILY_UPLOAD_COUNT: "25"
       MAX_DAILY_UPLOAD_MB: "50"

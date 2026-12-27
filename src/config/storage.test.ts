@@ -11,6 +11,7 @@ test('local storage works without cloud configuration', async (t) => {
     NODE_ENV: 'test',
     STORAGE_DRIVER: 'local',
     LOCAL_STORAGE_PATH: directory,
+    LOCAL_STORAGE_BASE_PATH: '/tmp/storage',
     S3_ENDPOINT: 'unused-placeholder',
     DATABASE_URL: 'postgresql://localhost/test',
     JWT_ACCESS_SECRET: 'local-storage-test-access',
@@ -19,7 +20,8 @@ test('local storage works without cloud configuration', async (t) => {
   const storage = await import('./storage.js');
   const objectPath = 'uploads/check.txt';
   const buffer = Buffer.from('Morneven');
-  await storage.saveFileToStorage({ objectPath, buffer, contentType: 'text/plain' });
+  const saved = await storage.saveFileToStorage({ objectPath, buffer, contentType: 'text/plain' });
+  assert.equal(saved.url, '/storage/uploads/check.txt');
   assert.deepEqual(await storage.readFileFromStorage(objectPath), buffer);
   const { stream, contentLength } = await storage.createReadStreamFromStorage(objectPath);
   assert.equal(contentLength, buffer.length);
