@@ -45,6 +45,7 @@ export const eraseAccount = (id: string): Promise<string | null> =>
     await tx.passwordResetRequest.deleteMany({ where: { targetUserId: id } });
     await tx.notification.deleteMany({ where: { recipient: user.username } });
     await tx.notificationRead.deleteMany({ where: { username: user.username } });
+    await tx.siteVisitEvent.deleteMany({ where: { userId: id } });
     await tx.chatReadState.deleteMany({ where: { username: user.username } });
 
     const bots = { bot: { ownerId: id } };

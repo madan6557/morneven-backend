@@ -193,6 +193,7 @@ test('erasing an account removes the person and keeps their content', { skip }, 
     assert.equal(await db.chatMessage.count({ where: { author: user.username, text } }), 1);
     assert.equal((await authorship())!.status, 'verified', 'the review of their work still stands');
     assert.equal(await db.notification.count({ where: { recipient: user.username } }), 0);
+    assert.equal(await db.siteVisitEvent.count({ where: { userId: id } }), 0);
     assert((await db.memberBotApiToken.findUniqueOrThrow({ where: { digest: id } })).revokedAt);
 
     const read = (path: string) => call(path, { token: reader.token });
@@ -208,6 +209,8 @@ test('erasing an account removes the person and keeps their content', { skip }, 
     await db.contentAuthorship.deleteMany({ where: { entityId: id } });
     await db.user.update({ where: { id: idOf(reader) }, data: { level: 1, role: 'personel' } });
   });
+  const flood = await Promise.all(Array.from({ length: 70 }, () => erase('not-a-signed-order')));
+  assert(flood.some(({ status }) => status === 429), 'refused orders are limited');
   assert.equal((await call('/api/auth/me', { token: user.token })).status, 403);
   assert.equal((await login(user.email, user.password)).status, 401);
   assert.equal((await login(user.username, user.password)).status, 403);

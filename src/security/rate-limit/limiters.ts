@@ -51,6 +51,8 @@ export const securityLimiters = {
     strikeWeight: 2,
     skip: isAuthSessionRead
   }),
+  // The owner may handle many accounts in a row, but refused orders cost work too.
+  wardOrder: securityRouteLimiter('ward-order', { windowMs: 15 * 60 * 1000, max: 60 }),
   guest: securityRouteLimiter('guest', {
     windowMs: 5 * 60 * 1000,
     max: 15,

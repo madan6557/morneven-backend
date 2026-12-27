@@ -385,7 +385,7 @@ authRouter.post('/ward-session/website', authRateLimiter, validateBody(wardWebsi
 
 // WARD's owner can replace a password without the old one. WARD sends this once
 // to lock the account and again with the password that the person then chose.
-authRouter.post('/ward-password', validateBody(wardPasswordSchema), wardOrder('password'), async (req, res) => {
+authRouter.post('/ward-password', securityLimiters.wardOrder, validateBody(wardPasswordSchema), wardOrder('password'), async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: res.locals.userId } });
   if (!user || user.isBot) return fail(res, 404, 'This website account no longer exists', 'NOT_FOUND');
   if (user.accountStatus === AccountStatus.deleted) {
@@ -408,7 +408,7 @@ authRouter.post('/ward-password', validateBody(wardPasswordSchema), wardOrder('p
 });
 
 // Erasing cannot be undone. What the person published stays available.
-authRouter.post('/ward-erase', validateBody(wardOrderSchema), wardOrder('erase'), async (_req, res) => {
+authRouter.post('/ward-erase', securityLimiters.wardOrder, validateBody(wardOrderSchema), wardOrder('erase'), async (_req, res) => {
   const refusal = await eraseAccount(res.locals.userId);
   if (refusal) return fail(res, 409, refusal, 'CONFLICT');
   return ok(res, { erased: true });
