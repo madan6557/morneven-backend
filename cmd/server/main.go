@@ -189,7 +189,7 @@ func main() {
 			api.With(limiters.Security.Middleware).Mount("/security", security.Router(database.Pool, policy, defense, authSvc.Middleware, auth.Allow(auth.CanManageSecurity)))
 			api.With(limiters.API.Middleware).Mount("/bot-manager/owned", memberbots.OwnedRouter(database.Pool, authSvc))
 			if cfg.LegacyBotRuntime {
-				api.With(limiters.API.Middleware).Mount("/bot-manager", botmanager.Router(cfg, database.Pool, authSvc))
+				api.With(limiters.API.Middleware).Mount("/bot-manager", botmanager.Router(cfg, database.Pool, authSvc, store))
 			}
 		})
 	}

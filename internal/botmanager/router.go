@@ -1,9 +1,9 @@
 package botmanager
 
 import (
-	"bytes"
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -14,7 +14,7 @@ import (
 	"morneven.com/backend/internal/auth"
 	"morneven.com/backend/internal/config"
 	"morneven.com/backend/internal/httpapi"
-	"morneven.com/backend/internal/security"
+	"morneven.com/backend/internal/storage"
 )
 
 func canManageBots(u *auth.AuthUser) bool {
@@ -30,14 +30,18 @@ func safeEq(a, b string) bool {
 
 func keyPreview(raw string) string {
 	t := strings.TrimSpace(raw)
+	if t == "" {
+		return ""
+	}
 	if len(t) <= 8 {
-		return "****"
+		return "***"
 	}
 	return t[:4] + "..." + t[len(t)-4:]
 }
 
-func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.Handler {
+func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service, store *storage.Service) http.Handler {
 	r := chi.NewRouter()
+	rc := newRuntimeController(cfg, pool)
 
 	// Sync-token authenticated runtime endpoints (no user JWT)
 	r.Get("/runtime/bundle", func(w http.ResponseWriter, r *http.Request) {
@@ -45,18 +49,20 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 			httpapi.Fail(w, http.StatusForbidden, "Invalid bot manager sync token", "FORBIDDEN")
 			return
 		}
-		var cfgRaw []byte
-		_ = pool.QueryRow(r.Context(), `SELECT "config" FROM "BotManagerGeneralConfig" WHERE "id"='default'`).Scan(&cfgRaw)
-		var gCfg any = map[string]any{}
-		_ = json.Unmarshal(cfgRaw, &gCfg)
-		httpapi.OK(w, map[string]any{"generalConfig": gCfg, "identities": loadIdentities(r.Context(), pool)})
+		bundle, err := buildRuntimeBundle(r.Context(), cfg, pool, store)
+		if err != nil {
+			httpapi.Fail(w, http.StatusServiceUnavailable, err.Error(), "BOT_MANAGER_UNAVAILABLE")
+			return
+		}
+		httpapi.OK(w, bundle)
 	})
 	r.Post("/runtime/config-secrets", func(w http.ResponseWriter, r *http.Request) {
 		if !safeEq(r.Header.Get("X-Bot-Manager-Sync-Token"), cfg.BotManagerSyncToken) {
 			httpapi.Fail(w, http.StatusForbidden, "Invalid bot manager sync token", "FORBIDDEN")
 			return
 		}
-		httpapi.OK(w, map[string]any{"imported": true, "runtimeSync": map[string]any{"status": "dirty"}})
+		syncState := markRuntimeDirty(r.Context(), pool, "zeroclaw-runtime", "Runtime config secrets imported")
+		httpapi.OK(w, map[string]any{"imported": true, "runtimeSync": syncState})
 	})
 
 	r.Group(func(pr chi.Router) {
@@ -72,61 +78,122 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 		})
 
 		pr.Get("/summary", func(w http.ResponseWriter, r *http.Request) {
-			identities := loadIdentities(r.Context(), pool)
-			providers := listAllProviderAccounts(r.Context(), pool)
-			var cfgRaw []byte
-			_ = pool.QueryRow(r.Context(), `SELECT "config" FROM "BotManagerGeneralConfig" WHERE "id"='default'`).Scan(&cfgRaw)
-			var gCfg map[string]any = map[string]any{}
-			_ = json.Unmarshal(cfgRaw, &gCfg)
+			generalCfg, _ := ensureGeneralConfig(r.Context(), pool)
+			publicCfg := stripInternalGeneralConfig(generalCfg)
+			runtimeMode := runtimeModeFromConfig(publicCfg)
+
+			rawIdentities, _ := queryDBIdentities(r.Context(), pool, "")
+			identities := make([]map[string]any, 0, len(rawIdentities))
+			for _, id := range rawIdentities {
+				identities = append(identities, serializeDBIdentity(id))
+			}
+
+			var mainIdent map[string]any
+			for _, id := range rawIdentities {
+				if id.IsActive && id.IsMain {
+					mainIdent = serializeDBIdentity(id)
+					break
+				}
+			}
+			if mainIdent == nil {
+				for _, id := range rawIdentities {
+					if id.IsActive {
+						mainIdent = serializeDBIdentity(id)
+						break
+					}
+				}
+			}
+			if mainIdent == nil {
+				for _, id := range rawIdentities {
+					if id.IsMain {
+						mainIdent = serializeDBIdentity(id)
+						break
+					}
+				}
+			}
+
+			activeIDs := []string{}
+			if runtimeMode == "multi-active-personality" {
+				for _, id := range rawIdentities {
+					if id.IsActive {
+						activeIDs = append(activeIDs, id.ID)
+					}
+				}
+			} else if mainIdent != nil {
+				if mid, ok := mainIdent["id"].(string); ok {
+					activeIDs = append(activeIDs, mid)
+				}
+			}
+
+			var activeID, mainID any
+			if mainIdent != nil {
+				mainID = mainIdent["id"]
+				activeID = mainIdent["id"]
+			} else if len(activeIDs) > 0 {
+				activeID = activeIDs[0]
+			}
+
+			providerAccounts := listAllProviderAccounts(r.Context(), pool)
+			effectiveRuntime := resolveEffectiveRuntimeProvider(publicCfg, mainIdent, providerAccounts)
+
 			httpapi.OK(w, map[string]any{
-				"credentials":          []any{},
-				"analyticsCredentials": []any{},
-				"providerAccounts":     providers,
-				"openRouterProfiles":   filterByProvider(providers, "openrouter"),
-				"generalConfig":        gCfg,
+				"credentials":          listMaskedCredentials(r.Context(), pool),
+				"analyticsCredentials": listMaskedAnalyticsCredentials(r.Context(), pool),
+				"providerAccounts":     providerAccounts,
+				"openRouterProfiles":   filterByProvider(providerAccounts, "openrouter"),
+				"generalConfig":        publicCfg,
 				"identities":           identities,
-				"encryptionReady":      cfg.BotManagerEncKey != "",
-				"zeroClawConfigured":   cfg.ZeroClawBaseURL != "",
-				"runtimeSync":          map[string]any{"status": "ready"},
+				"runtimeSync":          getRuntimeSyncState(generalCfg),
 				"runtimeStatus": map[string]any{
-					"runtimeConfigured": cfg.ZeroClawBaseURL != "" && cfg.ZeroClawReloadToken != "",
-					"runtimeMode":       "single-active-personality",
+					"runtimeConfigured":         rc.isConfigured(),
+					"singleActivePersonality":   runtimeMode == "single-active-personality",
+					"runtimeMode":               runtimeMode,
+					"activeIdentityId":          activeID,
+					"activeIdentityIds":         activeIDs,
+					"mainIdentityId":            mainID,
+					"activeProvider":            effectiveRuntime["activeProvider"],
+					"activeProviderAccountId":   effectiveRuntime["activeProviderAccountId"],
+					"activeOpenRouterProfileId": effectiveRuntime["activeOpenRouterProfileId"],
 				},
 			})
 		})
 
 		pr.Get("/runtime/status", func(w http.ResponseWriter, r *http.Request) {
-			if cfg.ZeroClawBaseURL == "" {
-				httpapi.OK(w, map[string]any{"online": false, "runtime": "zeroclaw", "configured": false})
+			force := r.URL.Query().Get("fresh") == "true"
+			payload, err := rc.getRuntimeStatus(r.Context(), force)
+			if err != nil {
+				httpapi.Fail(w, http.StatusBadGateway, err.Error(), "RUNTIME_REQUEST_FAILED")
 				return
 			}
-			resp, err := security.ProxyHTTPClient(4 * time.Second).Get(strings.TrimRight(cfg.ZeroClawBaseURL, "/") + "/health")
-			online := err == nil && resp != nil && resp.StatusCode >= 200 && resp.StatusCode < 300
-			if resp != nil {
-				_ = resp.Body.Close()
-			}
-			httpapi.OK(w, map[string]any{"online": online, "runtime": "zeroclaw", "configured": true})
+			httpapi.OK(w, payload)
 		})
 
 		pr.Get("/runtime-freeze", func(w http.ResponseWriter, r *http.Request) {
-			var frozen bool
-			var reason, upBy *string
+			frozen, reason := rc.ensureRuntimeControlState(r.Context())
+			var upBy *string
 			var fAt *time.Time
 			var upd time.Time
-			_ = pool.QueryRow(r.Context(), `SELECT "frozen","frozenAt","reason","updatedBy","updatedAt" FROM "RuntimeControlState" WHERE "id"='global'`).Scan(&frozen, &fAt, &reason, &upBy, &upd)
+			_ = pool.QueryRow(r.Context(), `SELECT "frozenAt","updatedBy","updatedAt" FROM "RuntimeControlState" WHERE "id"='global'`).Scan(&fAt, &upBy, &upd)
+			var reasonPtr *string
+			if reason != "" {
+				reasonPtr = &reason
+			}
 			httpapi.OK(w, map[string]any{
 				"schedule": nil,
 				"state": map[string]any{
-					"frozen": frozen, "frozenAt": httpapi.FormatISOPtr(fAt), "reason": reason, "updatedBy": upBy,
+					"frozen": frozen, "frozenAt": httpapi.FormatISOPtr(fAt), "reason": reasonPtr, "updatedBy": upBy,
 					"updatedAt": httpapi.FormatISO(upd),
 				},
 			})
 		})
 		pr.Put("/runtime-freeze", func(w http.ResponseWriter, r *http.Request) {
 			u := auth.UserFromContext(r.Context())
-			var body struct{ Reason string `json:"reason"` }
+			var body struct {
+				Reason string `json:"reason"`
+			}
 			_ = httpapi.DecodeJSON(r, &body)
 			_, _ = pool.Exec(r.Context(), `INSERT INTO "RuntimeControlState" ("id","frozen","frozenAt","reason","updatedBy","updatedAt") VALUES ('global',true,now(),$1,$2,now()) ON CONFLICT ("id") DO UPDATE SET "frozen"=true,"frozenAt"=now(),"reason"=$1,"updatedBy"=$2,"updatedAt"=now()`, body.Reason, u.Username)
+			writeBotAudit(r.Context(), pool, u.Username, "bot-manager.runtime.freeze.activate", "RuntimeControlState", "global", map[string]any{"reason": body.Reason})
 			httpapi.OK(w, map[string]any{"frozen": true, "reason": body.Reason})
 		})
 		pr.Delete("/runtime-freeze", func(w http.ResponseWriter, r *http.Request) {
@@ -136,10 +203,59 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 		})
 
 		pr.Post("/runtime/{identityId}/{action}", func(w http.ResponseWriter, r *http.Request) {
-			httpapi.OK(w, map[string]any{"identityId": chi.URLParam(r, "identityId"), "action": chi.URLParam(r, "action"), "ok": true})
+			u := auth.UserFromContext(r.Context())
+			action := chi.URLParam(r, "action")
+			if !isValidRuntimeAction(action) {
+				httpapi.Fail(w, http.StatusUnprocessableEntity, "Invalid runtime action", "VALIDATION_ERROR")
+				return
+			}
+			ident, err := queryDBIdentityByID(r.Context(), pool, chi.URLParam(r, "identityId"))
+			if err != nil {
+				httpapi.Fail(w, http.StatusNotFound, "Bot personality not found", "NOT_FOUND")
+				return
+			}
+			if !ident.IsActive {
+				httpapi.Fail(w, http.StatusConflict, "Runtime controls require an active personality", "INACTIVE_PERSONALITY")
+				return
+			}
+			payload, err := rc.executeRuntimeAction(r.Context(), runtimeIdentityRef{ID: ident.ID, Name: ident.Name, IsActive: ident.IsActive}, action, u.Username, "manual")
+			if err != nil {
+				if errors.Is(err, errRuntimeFrozen) {
+					httpapi.Fail(w, http.StatusLocked, err.Error(), "RUNTIME_FROZEN")
+					return
+				}
+				httpapi.Fail(w, http.StatusBadGateway, err.Error(), "RUNTIME_REQUEST_FAILED")
+				return
+			}
+			httpapi.OK(w, payload)
 		})
+
 		pr.Post("/runtime/{action}", func(w http.ResponseWriter, r *http.Request) {
-			httpapi.OK(w, map[string]any{"action": chi.URLParam(r, "action"), "ok": true})
+			u := auth.UserFromContext(r.Context())
+			action := chi.URLParam(r, "action")
+			if !isValidRuntimeAction(action) {
+				httpapi.Fail(w, http.StatusUnprocessableEntity, "Invalid runtime action", "VALIDATION_ERROR")
+				return
+			}
+			mainIdent, err := ensureMainIdentity(r.Context(), pool, u.Username)
+			if err != nil {
+				httpapi.Fail(w, http.StatusBadGateway, err.Error(), "RUNTIME_REQUEST_FAILED")
+				return
+			}
+			if mainIdent == nil {
+				httpapi.Fail(w, http.StatusConflict, "No main bot personality is configured", "NO_MAIN_PERSONALITY")
+				return
+			}
+			payload, err := rc.executeRuntimeAction(r.Context(), runtimeIdentityRef{ID: mainIdent.ID, Name: mainIdent.Name, IsActive: mainIdent.IsActive}, action, u.Username, "manual")
+			if err != nil {
+				if errors.Is(err, errRuntimeFrozen) {
+					httpapi.Fail(w, http.StatusLocked, err.Error(), "RUNTIME_FROZEN")
+					return
+				}
+				httpapi.Fail(w, http.StatusBadGateway, err.Error(), "RUNTIME_REQUEST_FAILED")
+				return
+			}
+			httpapi.OK(w, payload)
 		})
 
 		pr.Get("/providers/analytics", func(w http.ResponseWriter, r *http.Request) {
@@ -159,53 +275,180 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 		})
 
 		pr.Get("/provider-accounts", func(w http.ResponseWriter, r *http.Request) {
-			p := httpapi.ParsePagination(r, 25, 100)
+			p := httpapi.ParsePagination(r, 12, 100)
+			provider := strings.TrimSpace(r.URL.Query().Get("provider"))
 			var total int
+			if provider != "" && isValidProvider(provider) {
+				_ = pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM "BotManagerProviderAccount" WHERE "provider"=$1`, provider).Scan(&total)
+				rows, err := pool.Query(r.Context(), `
+					SELECT "id","provider","name","keyPreview","modelId","apiBase","tags","notes","metadata","isActive","updatedBy","createdAt","updatedAt"
+					FROM "BotManagerProviderAccount" WHERE "provider"=$1 ORDER BY "isActive" DESC, "updatedAt" DESC LIMIT $2 OFFSET $3`, provider, p.Take, p.Skip)
+				if err != nil {
+					httpapi.OK(w, httpapi.Paginated([]map[string]any{}, p.Page, p.PageSize, 0))
+					return
+				}
+				defer rows.Close()
+				httpapi.OK(w, httpapi.Paginated(scanProviderAccounts(rows), p.Page, p.PageSize, total))
+				return
+			}
 			_ = pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM "BotManagerProviderAccount"`).Scan(&total)
-			rows, err := pool.Query(r.Context(), `SELECT "id","provider","name","keyPreview","modelId","apiBase","tags","notes","isActive","updatedAt" FROM "BotManagerProviderAccount" ORDER BY "isActive" DESC, "updatedAt" DESC LIMIT $1 OFFSET $2`, p.Take, p.Skip)
+			rows, err := pool.Query(r.Context(), `
+				SELECT "id","provider","name","keyPreview","modelId","apiBase","tags","notes","metadata","isActive","updatedBy","createdAt","updatedAt"
+				FROM "BotManagerProviderAccount" ORDER BY "isActive" DESC, "updatedAt" DESC LIMIT $1 OFFSET $2`, p.Take, p.Skip)
 			if err != nil {
 				httpapi.OK(w, httpapi.Paginated([]map[string]any{}, p.Page, p.PageSize, 0))
 				return
 			}
 			defer rows.Close()
-			items := scanProviderAccounts(rows)
-			httpapi.OK(w, httpapi.Paginated(items, p.Page, p.PageSize, total))
+			httpapi.OK(w, httpapi.Paginated(scanProviderAccounts(rows), p.Page, p.PageSize, total))
 		})
 
 		pr.Post("/provider-accounts", func(w http.ResponseWriter, r *http.Request) {
 			createProviderAccount(w, r, cfg, pool, "")
 		})
 		pr.Put("/provider-accounts/{id}", func(w http.ResponseWriter, r *http.Request) {
-			updateProviderAccount(w, r, cfg, pool, chi.URLParam(r, "id"))
+			updateProviderAccount(w, r, cfg, pool, chi.URLParam(r, "id"), "")
 		})
 		pr.Patch("/provider-accounts/{id}/activate", func(w http.ResponseWriter, r *http.Request) {
-			activateProviderAccount(w, r, pool, chi.URLParam(r, "id"))
+			activateProviderAccount(w, r, cfg, pool, chi.URLParam(r, "id"), false)
 		})
 		pr.Delete("/provider-accounts/{id}", func(w http.ResponseWriter, r *http.Request) {
-			deleteProviderAccount(w, r, pool, chi.URLParam(r, "id"))
+			deleteProviderAccount(w, r, cfg, pool, chi.URLParam(r, "id"))
 		})
 
 		pr.Post("/credentials/unlock", func(w http.ResponseWriter, r *http.Request) {
+			u := auth.UserFromContext(r.Context())
+			var body struct {
+				Password      string `json:"password"`
+				BotManagerKey string `json:"botManagerKey"`
+				ConfirmText   string `json:"confirmText"`
+			}
+			if err := httpapi.DecodeJSON(r, &body); err != nil {
+				httpapi.Fail(w, http.StatusUnprocessableEntity, "Invalid JSON", "VALIDATION_ERROR")
+				return
+			}
+			if err := verifyCredentialGate(r.Context(), cfg, pool, u.ID, body.Password, body.BotManagerKey, body.ConfirmText); err != nil {
+				writeCredentialGateError(w, err)
+				return
+			}
+			writeBotAudit(r.Context(), pool, u.Username, "bot-manager.credential.unlock", "BotManagerCredential", "", map[string]any{"unlocked": true})
 			httpapi.OK(w, map[string]any{"unlocked": true, "unlockedAt": httpapi.FormatISO(time.Now().UTC())})
 		})
 		pr.Put("/credentials", func(w http.ResponseWriter, r *http.Request) {
-			createProviderAccount(w, r, cfg, pool, "")
-		})
-		pr.Patch("/credentials/{provider}/activate", func(w http.ResponseWriter, r *http.Request) {
-			provider := chi.URLParam(r, "provider")
-			var id string
-			if pool.QueryRow(r.Context(), `SELECT "id" FROM "BotManagerProviderAccount" WHERE "provider"=$1 ORDER BY "updatedAt" DESC LIMIT 1`, provider).Scan(&id) != nil {
-				httpapi.Fail(w, http.StatusConflict, "Provider account is incomplete", "PROVIDER_INCOMPLETE")
+			u := auth.UserFromContext(r.Context())
+			var body struct {
+				Provider      string  `json:"provider"`
+				APIKey        string  `json:"apiKey"`
+				APIBase       *string `json:"apiBase"`
+				ModelID       string  `json:"modelId"`
+				Password      string  `json:"password"`
+				BotManagerKey string  `json:"botManagerKey"`
+				ConfirmText   string  `json:"confirmText"`
+			}
+			if err := httpapi.DecodeJSON(r, &body); err != nil {
+				httpapi.Fail(w, http.StatusUnprocessableEntity, "Invalid JSON", "VALIDATION_ERROR")
 				return
 			}
-			activateProviderAccount(w, r, pool, id)
+			if !isValidProvider(body.Provider) || strings.TrimSpace(body.ModelID) == "" {
+				httpapi.Fail(w, http.StatusUnprocessableEntity, "Validation failed", "VALIDATION_ERROR")
+				return
+			}
+			if err := verifyCredentialGate(r.Context(), cfg, pool, u.ID, body.Password, body.BotManagerKey, body.ConfirmText); err != nil {
+				writeCredentialGateError(w, err)
+				return
+			}
+			var existingEnc string
+			var existingKP *string
+			_ = pool.QueryRow(r.Context(), `SELECT "encryptedValue","keyPreview" FROM "BotManagerProviderAccount" WHERE "provider"=$1 AND "name"='default'`, body.Provider).Scan(&existingEnc, &existingKP)
+			existingVal := decryptRecordOrEmpty(cfg.BotManagerEncKey, existingEnc)
+			nextAPIKey := strings.TrimSpace(body.APIKey)
+			if nextAPIKey == "" {
+				nextAPIKey = textVal(existingVal["apiKey"], "")
+			}
+			if nextAPIKey == "" {
+				httpapi.Fail(w, http.StatusUnprocessableEntity, "API key is required for provider credentials", "VALIDATION_ERROR")
+				return
+			}
+			var apiBase *string
+			if body.APIBase != nil && strings.TrimSpace(*body.APIBase) != "" {
+				t := strings.TrimSpace(*body.APIBase)
+				apiBase = &t
+			}
+			existingVal["apiKey"] = nextAPIKey
+			existingVal["apiBase"] = apiBase
+			existingVal["modelId"] = strings.TrimSpace(body.ModelID)
+			enc, err := EncryptJSON(cfg.BotManagerEncKey, existingVal)
+			if err != nil {
+				httpapi.Fail(w, http.StatusServiceUnavailable, "BOT_MANAGER_ENCRYPTION_KEY is not configured", "BOT_MANAGER_UNAVAILABLE")
+				return
+			}
+			kp := keyPreview(nextAPIKey)
+			if strings.TrimSpace(body.APIKey) == "" && existingKP != nil && *existingKP != "" {
+				kp = *existingKP
+			}
+			meta := map[string]any{"apiBaseConfigured": apiBase != nil, "modelId": strings.TrimSpace(body.ModelID)}
+			metaJSON, _ := json.Marshal(meta)
+			var savedID string
+			var upd time.Time
+			_ = pool.QueryRow(r.Context(), `
+				INSERT INTO "BotManagerProviderAccount" ("id","provider","name","encryptedValue","keyPreview","modelId","apiBase","tags","notes","metadata","isActive","updatedBy","createdAt","updatedAt")
+				VALUES ($1,$2,'default',$3,$4,$5,$6,'[]','',$7,true,$8,now(),now())
+				ON CONFLICT ("provider","name") DO UPDATE
+				SET "encryptedValue"=$3,"keyPreview"=$4,"modelId"=$5,"apiBase"=$6,"metadata"=$7,"updatedBy"=$8,"updatedAt"=now()
+				RETURNING "id","updatedAt"`,
+				uuid.NewString(), body.Provider, enc, kp, strings.TrimSpace(body.ModelID), apiBase, metaJSON, u.Username).Scan(&savedID, &upd)
+			writeBotAudit(r.Context(), pool, u.Username, "bot-manager.credential.update", "BotManagerProviderAccount", savedID, map[string]any{"provider": body.Provider})
+			markRuntimeDirty(r.Context(), pool, u.Username, "Provider account updated: "+body.Provider+"/default")
+			httpapi.OK(w, map[string]any{
+				"provider": body.Provider, "configured": true, "keyPreview": kp,
+				"metadata": meta, "updatedAt": httpapi.FormatISO(upd),
+			})
+		})
+		pr.Patch("/credentials/{provider}/activate", func(w http.ResponseWriter, r *http.Request) {
+			u := auth.UserFromContext(r.Context())
+			provider := chi.URLParam(r, "provider")
+			if !isValidProvider(provider) {
+				httpapi.Fail(w, http.StatusUnprocessableEntity, "Invalid provider activation target", "VALIDATION_ERROR")
+				return
+			}
+			var body struct {
+				Password      string `json:"password"`
+				BotManagerKey string `json:"botManagerKey"`
+				ConfirmText   string `json:"confirmText"`
+			}
+			if err := httpapi.DecodeJSON(r, &body); err != nil {
+				httpapi.Fail(w, http.StatusUnprocessableEntity, "Invalid JSON", "VALIDATION_ERROR")
+				return
+			}
+			if err := verifyCredentialGate(r.Context(), cfg, pool, u.ID, body.Password, body.BotManagerKey, body.ConfirmText); err != nil {
+				writeCredentialGateError(w, err)
+				return
+			}
+			var id, name string
+			if pool.QueryRow(r.Context(), `SELECT "id","name" FROM "BotManagerProviderAccount" WHERE "provider"=$1 AND "name"='default'`, provider).Scan(&id, &name) != nil {
+				if pool.QueryRow(r.Context(), `SELECT "id","name" FROM "BotManagerProviderAccount" WHERE "provider"=$1 ORDER BY "updatedAt" DESC LIMIT 1`, provider).Scan(&id, &name) != nil {
+					httpapi.Fail(w, http.StatusConflict, "Provider account is incomplete", "PROVIDER_INCOMPLETE")
+					return
+				}
+			}
+			_, _ = pool.Exec(r.Context(), `UPDATE "BotManagerProviderAccount" SET "isActive"=false,"updatedBy"=$2 WHERE "provider"=$1 AND "isActive"=true`, provider, u.Username)
+			_, _ = pool.Exec(r.Context(), `UPDATE "BotManagerProviderAccount" SET "isActive"=true,"updatedBy"=$2,"updatedAt"=now() WHERE "id"=$1`, id, u.Username)
+			orID := ""
+			if provider == "openrouter" {
+				orID = id
+			}
+			pubCfg, syncState := setRuntimeProviderConfig(r.Context(), pool, u.Username, provider, id, orID)
+			writeBotAudit(r.Context(), pool, u.Username, "bot-manager.provider.activate", "BotManagerProviderAccount", id, map[string]any{"provider": provider, "name": name})
+			httpapi.OK(w, map[string]any{"config": pubCfg, "runtimeSync": syncState})
 		})
 
 		pr.Get("/openrouter-profiles", func(w http.ResponseWriter, r *http.Request) {
-			p := httpapi.ParsePagination(r, 25, 100)
+			p := httpapi.ParsePagination(r, 6, 50)
 			var total int
 			_ = pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM "BotManagerProviderAccount" WHERE "provider"='openrouter'`).Scan(&total)
-			rows, err := pool.Query(r.Context(), `SELECT "id","provider","name","keyPreview","modelId","apiBase","tags","notes","isActive","updatedAt" FROM "BotManagerProviderAccount" WHERE "provider"='openrouter' ORDER BY "isActive" DESC, "updatedAt" DESC LIMIT $1 OFFSET $2`, p.Take, p.Skip)
+			rows, err := pool.Query(r.Context(), `
+				SELECT "id","provider","name","keyPreview","modelId","apiBase","tags","notes","metadata","isActive","updatedBy","createdAt","updatedAt"
+				FROM "BotManagerProviderAccount" WHERE "provider"='openrouter' ORDER BY "isActive" DESC, "updatedAt" DESC LIMIT $1 OFFSET $2`, p.Take, p.Skip)
 			if err != nil {
 				httpapi.OK(w, httpapi.Paginated([]map[string]any{}, p.Page, p.PageSize, 0))
 				return
@@ -217,13 +460,13 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 			createProviderAccount(w, r, cfg, pool, "openrouter")
 		})
 		pr.Put("/openrouter-profiles/{id}", func(w http.ResponseWriter, r *http.Request) {
-			updateProviderAccount(w, r, cfg, pool, chi.URLParam(r, "id"))
+			updateProviderAccount(w, r, cfg, pool, chi.URLParam(r, "id"), "openrouter")
 		})
 		pr.Patch("/openrouter-profiles/{id}/activate", func(w http.ResponseWriter, r *http.Request) {
-			activateProviderAccount(w, r, pool, chi.URLParam(r, "id"))
+			activateProviderAccount(w, r, cfg, pool, chi.URLParam(r, "id"), true)
 		})
 		pr.Delete("/openrouter-profiles/{id}", func(w http.ResponseWriter, r *http.Request) {
-			deleteProviderAccount(w, r, pool, chi.URLParam(r, "id"))
+			deleteProviderAccount(w, r, cfg, pool, chi.URLParam(r, "id"))
 		})
 
 		pr.Put("/general-config", func(w http.ResponseWriter, r *http.Request) {
@@ -235,12 +478,24 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 				httpapi.Fail(w, http.StatusUnprocessableEntity, "Invalid JSON", "VALIDATION_ERROR")
 				return
 			}
-			cJSON, _ := json.Marshal(body.Config)
-			_, _ = pool.Exec(r.Context(), `INSERT INTO "BotManagerGeneralConfig" ("id","config","updatedBy","createdAt","updatedAt") VALUES ('default',$1,$2,now(),now()) ON CONFLICT ("id") DO UPDATE SET "config"=$1,"updatedBy"=$2,"updatedAt"=now()`, cJSON, u.Username)
-			httpapi.OK(w, body.Config)
+			cur, _ := ensureGeneralConfig(r.Context(), pool)
+			nextPub := stripInternalGeneralConfig(body.Config)
+			nextPub["runtimeMode"] = runtimeModeFromConfig(nextPub)
+			if nextPub["runtimeMode"] == "single-active-personality" {
+				if mainIdent, _ := ensureMainIdentity(r.Context(), pool, u.Username); mainIdent != nil {
+					_, _ = pool.Exec(r.Context(), `UPDATE "BotManagerIdentity" SET "isActive"=false,"updatedBy"=$2 WHERE "id"<>$1 AND "isActive"=true`, mainIdent.ID, u.Username)
+					_, _ = pool.Exec(r.Context(), `UPDATE "BotManagerIdentity" SET "isActive"=true,"updatedBy"=$2,"updatedAt"=now() WHERE "id"=$1`, mainIdent.ID, u.Username)
+				}
+			}
+			syncState := createDirtyRuntimeSyncState(getRuntimeSyncState(cur), "General config updated")
+			if err := saveGeneralConfig(r.Context(), pool, u.Username, attachRuntimeSyncState(nextPub, syncState)); err != nil {
+				httpapi.Fail(w, http.StatusInternalServerError, "Failed to save general config", "INTERNAL_SERVER_ERROR")
+				return
+			}
+			httpapi.OK(w, nextPub)
 		})
 
-		mountIdentityRoutes(pr, cfg, pool)
+		mountIdentityRoutes(pr, cfg, pool, store, rc)
 
 		pr.Get("/backups", func(w http.ResponseWriter, r *http.Request) {
 			u := auth.UserFromContext(r.Context())
@@ -307,27 +562,86 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 		})
 
 		pr.Post("/sync", func(w http.ResponseWriter, r *http.Request) {
-			if cfg.ZeroClawBaseURL == "" || cfg.ZeroClawReloadToken == "" {
-				httpapi.OK(w, map[string]any{"synced": false, "reason": "ZeroClaw reload endpoint not configured"})
-				return
-			}
-			req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, strings.TrimRight(cfg.ZeroClawBaseURL, "/")+"/api/morneven/reload", bytes.NewReader([]byte("{}")))
+			u := auth.UserFromContext(r.Context())
+			bundle, err := buildRuntimeBundle(r.Context(), cfg, pool, store)
 			if err != nil {
-				httpapi.Fail(w, http.StatusBadGateway, "ZeroClaw request error", "RUNTIME_ERROR")
+				markRuntimeSyncFailed(r.Context(), pool, u.Username, err.Error())
+				httpapi.Fail(w, http.StatusConflict, err.Error(), "BOT_MANAGER_UNAVAILABLE")
 				return
 			}
-			req.Header.Set("Content-Type", "application/json")
-			req.Header.Set("Authorization", "Bearer "+cfg.ZeroClawReloadToken)
-			resp, err := security.ProxyHTTPClient(8 * time.Second).Do(req)
-			if err != nil || resp == nil || resp.StatusCode >= 400 {
-				if resp != nil {
-					_ = resp.Body.Close()
-				}
-				httpapi.Fail(w, http.StatusBadGateway, "ZeroClaw reload failed", "RUNTIME_ERROR")
+			if !rc.isConfigured() {
+				msg := "ZeroClaw reload endpoint is not configured"
+				syncState := markRuntimeSyncFailed(r.Context(), pool, u.Username, msg)
+				httpapi.Fail(w, http.StatusBadGateway, msg, "RUNTIME_RELOAD_FAILED", map[string]any{"runtimeSync": syncState})
 				return
 			}
-			_ = resp.Body.Close()
-			httpapi.OK(w, map[string]any{"synced": true})
+			configBackfill, err := applyRuntimeConfigSecretPull(r.Context(), rc, u.Username)
+			if err != nil {
+				syncState := markRuntimeSyncFailed(r.Context(), pool, u.Username, err.Error())
+				httpapi.Fail(w, http.StatusBadGateway, err.Error(), "RUNTIME_PULL_FAILED", map[string]any{"runtimeSync": syncState})
+				return
+			}
+			telegramTopics, err := applyRuntimeTelegramTopicPull(r.Context(), rc, u.Username, "")
+			if err != nil {
+				syncState := markRuntimeSyncFailed(r.Context(), pool, u.Username, err.Error())
+				httpapi.Fail(w, http.StatusBadGateway, err.Error(), "RUNTIME_PULL_FAILED", map[string]any{"runtimeSync": syncState, "configBackfill": configBackfill})
+				return
+			}
+			writeback, err := applyRuntimeWorkspacePull(r.Context(), rc, store, u.Username)
+			if err != nil {
+				syncState := markRuntimeSyncFailed(r.Context(), pool, u.Username, err.Error())
+				httpapi.Fail(w, http.StatusBadGateway, err.Error(), "RUNTIME_PULL_FAILED", map[string]any{"runtimeSync": syncState, "configBackfill": configBackfill, "telegramTopics": telegramTopics})
+				return
+			}
+			markRuntimePullResult(r.Context(), pool, u.Username, writeback)
+			bundle, err = buildRuntimeBundle(r.Context(), cfg, pool, store)
+			if err != nil {
+				syncState := markRuntimeSyncFailed(r.Context(), pool, u.Username, err.Error())
+				httpapi.Fail(w, http.StatusBadGateway, err.Error(), "RUNTIME_PULL_FAILED", map[string]any{"runtimeSync": syncState, "configBackfill": configBackfill, "telegramTopics": telegramTopics, "writeback": writeback})
+				return
+			}
+
+			gCfg := asMap(bundle["generalConfig"])
+			settings := asMap(bundle["settings"])
+			if !allowRuntimeReload(gCfg) {
+				cur, _ := ensureGeneralConfig(r.Context(), pool)
+				httpapi.OK(w, map[string]any{
+					"synced":         false,
+					"reloadSkipped":  true,
+					"reason":         "Runtime reload is disabled by Bot Manager General Config",
+					"runtimeSync":    getRuntimeSyncState(cur),
+					"configBackfill": configBackfill,
+					"telegramTopics": telegramTopics,
+					"writeback":      writeback,
+					"runtimeBundle":  summarizeRuntimeBundle(bundle),
+					"runtime":        nil,
+				})
+				return
+			}
+
+			restart := restartAfterSync(gCfg, settings)
+			rc.clearStatusCache()
+			payload, _, err := rc.callRuntimeService(r.Context(), http.MethodPost, "/api/morneven/reload", map[string]any{
+				"requestedBy":    u.Username,
+				"restartGateway": restart,
+			}, false)
+			if err != nil {
+				syncState := markRuntimeSyncFailed(r.Context(), pool, u.Username, err.Error())
+				httpapi.Fail(w, http.StatusBadGateway, err.Error(), "RUNTIME_RELOAD_FAILED", map[string]any{"runtimeSync": syncState})
+				return
+			}
+			rc.setStatusCache(payload)
+			syncState := markRuntimeSynced(r.Context(), pool, u.Username)
+			httpapi.OK(w, map[string]any{
+				"synced":         true,
+				"restartGateway": restart,
+				"runtimeSync":    syncState,
+				"configBackfill": configBackfill,
+				"telegramTopics": telegramTopics,
+				"writeback":      writeback,
+				"runtimeBundle":  summarizeRuntimeBundle(bundle),
+				"runtime":        payload,
+			})
 		})
 	})
 
