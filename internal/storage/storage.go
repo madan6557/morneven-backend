@@ -5,9 +5,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -220,6 +222,158 @@ func (s *Service) Read(ctx context.Context, objectPath string) (*StoredObject, e
 	}
 	mod := info.ModTime().UTC()
 	return &StoredObject{Data: data, ContentLen: info.Size(), LastModified: &mod}, nil
+}
+
+type ObjectEntry struct {
+	ObjectPath   string
+	Size         int64
+	LastModified *time.Time
+}
+
+func (s *Service) listS3Bucket(ctx context.Context, target string) ([]ObjectEntry, error) {
+	client, bucket, err := s.getS3(ctx, target)
+	if err != nil {
+		return nil, err
+	}
+	entries := []ObjectEntry{}
+	var token *string
+	for {
+		out, err := client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{
+			Bucket:            aws.String(bucket),
+			ContinuationToken: token,
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, obj := range out.Contents {
+			if obj.Key == nil {
+				continue
+			}
+			norm := NormalizeObjectPath(*obj.Key)
+			if norm == "" || !IsSafeObjectPath(norm) {
+				continue
+			}
+			var sz int64
+			if obj.Size != nil {
+				sz = *obj.Size
+			}
+			var mod *time.Time
+			if obj.LastModified != nil {
+				t := obj.LastModified.UTC()
+				mod = &t
+			}
+			entries = append(entries, ObjectEntry{
+				ObjectPath:   norm,
+				Size:         sz,
+				LastModified: mod,
+			})
+		}
+		if out.IsTruncated == nil || !*out.IsTruncated || out.NextContinuationToken == nil {
+			break
+		}
+		token = out.NextContinuationToken
+	}
+	return entries, nil
+}
+
+func (s *Service) listLocalObjects() ([]ObjectEntry, error) {
+	base, err := filepath.Abs(s.Cfg.LocalStoragePath)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := os.Stat(base); err != nil {
+		if os.IsNotExist(err) {
+			return []ObjectEntry{}, nil
+		}
+		return nil, err
+	}
+	entries := []ObjectEntry{}
+	err = filepath.WalkDir(base, func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return nil
+		}
+		if d.IsDir() || d.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
+		rel, relErr := filepath.Rel(base, path)
+		if relErr != nil {
+			return nil
+		}
+		norm := NormalizeObjectPath(filepath.ToSlash(rel))
+		if !IsSafeObjectPath(norm) {
+			return nil
+		}
+		if !IsReadableObjectPath(norm) && !IsArchiveObjectPath(norm) && !IsBotWorkspaceObjectPath(norm) {
+			return nil
+		}
+		info, statErr := d.Info()
+		if statErr != nil {
+			return nil
+		}
+		mod := info.ModTime().UTC()
+		entries = append(entries, ObjectEntry{
+			ObjectPath:   norm,
+			Size:         info.Size(),
+			LastModified: &mod,
+		})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
+func (s *Service) ListObjects(ctx context.Context) ([]ObjectEntry, error) {
+	if s == nil {
+		return []ObjectEntry{}, nil
+	}
+	byPath := make(map[string]ObjectEntry)
+	addAll := func(list []ObjectEntry) {
+		for _, e := range list {
+			byPath[e.ObjectPath] = e
+		}
+	}
+
+	if s.Cfg.StorageDriver == "s3" {
+		primary, err := s.listS3Bucket(ctx, "s3")
+		if err != nil {
+			return nil, err
+		}
+		addAll(primary)
+		if s.HasArchiveS3() {
+			if arch, err := s.listS3Bucket(ctx, "archive-s3"); err == nil {
+				addAll(arch)
+			}
+		}
+		if local, err := s.listLocalObjects(); err == nil {
+			for _, e := range local {
+				if IsBotWorkspaceObjectPath(e.ObjectPath) {
+					byPath[e.ObjectPath] = e
+				}
+			}
+		}
+	} else {
+		local, err := s.listLocalObjects()
+		if err != nil {
+			return nil, err
+		}
+		addAll(local)
+		if s.HasArchiveS3() {
+			if arch, err := s.listS3Bucket(ctx, "archive-s3"); err == nil {
+				addAll(arch)
+			}
+		}
+	}
+
+	out := make([]ObjectEntry, 0, len(byPath))
+	for _, e := range byPath {
+		out = append(out, e)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].ObjectPath < out[j].ObjectPath
+	})
+	return out, nil
 }
 
 func (s *Service) Delete(ctx context.Context, objectPath string) error {

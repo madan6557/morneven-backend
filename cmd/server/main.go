@@ -43,6 +43,11 @@ import (
 	"morneven.com/backend/internal/workspace"
 )
 
+var (
+	buildVersion   = "1.0.0-rc.1"
+	buildCommitSHA = ""
+)
+
 func main() {
 	migrateOnly := flag.Bool("migrate-only", false, "Run Prisma-compatible SQL migrations and exit")
 	probeEgress := flag.String("probe-egress", "", "Perform an outbound HTTPS GET through HTTPS_PROXY and exit")
@@ -125,6 +130,7 @@ func main() {
 	r.Use(httpapi.RequestIDMiddleware)
 	r.Use(httpapi.SecurityHeadersMiddleware(cfg.IsProd()))
 	r.Use(httpapi.CORSMiddleware(cfg.AllowsOrigin))
+	r.Use(httpapi.Recoverer)
 	r.Use(limiters.Global.Middleware)
 	r.Use(httpapi.CompressionMiddleware)
 	r.Use(security.GatewayMiddleware(policy, defense, auditor))
@@ -144,18 +150,42 @@ func main() {
 		httpapi.Fail(w, http.StatusServiceUnavailable, "Database not ready", "SERVICE_UNAVAILABLE")
 	}
 	versionHandler := func(w http.ResponseWriter, r *http.Request) {
-		if !cfg.ExposeVersionPublic {
+		isAuthenticated := false
+		hdr := r.Header.Get("Authorization")
+		token := ""
+		if strings.HasPrefix(hdr, "Bearer ") {
+			token = strings.TrimPrefix(hdr, "Bearer ")
+		} else {
+			token = httpapi.ReadCookie(r, "morneven_access_token")
+		}
+		if token != "" {
+			if claims, err := auth.ParseAccessToken(cfg.JWTAccessSecret, token); err == nil && claims.ID != "" && claims.ID != "guest" {
+				isAuthenticated = true
+			}
+		}
+		if !cfg.ExposeVersionPublic && !isAuthenticated {
 			httpapi.OK(w, map[string]any{"status": "ok"})
 			return
 		}
-		httpapi.OK(w, map[string]any{
+		ver := strings.TrimSpace(os.Getenv("BUILD_VERSION"))
+		if ver == "" {
+			ver = buildVersion
+		}
+		commit := strings.TrimSpace(os.Getenv("BUILD_COMMIT_SHA"))
+		if commit == "" {
+			commit = buildCommitSHA
+		}
+		payload := map[string]any{
 			"service":      "morneven-backend",
 			"runtime":      "go",
-			"buildVersion": os.Getenv("BUILD_VERSION"),
-			"commitSha":    os.Getenv("BUILD_COMMIT_SHA"),
-			"env":          cfg.NodeEnv,
+			"version":      ver,
+			"buildVersion": ver,
 			"startedAt":    httpapi.FormatISO(startedAt),
-		})
+		}
+		if commit != "" {
+			payload["commitSha"] = commit
+		}
+		httpapi.OK(w, payload)
 	}
 
 	for _, prefix := range []string{"", "/api", "/v1"} {
@@ -174,7 +204,7 @@ func main() {
 			api.With(limiters.API.Middleware).Mount("/workspaces", workspace.Router(database.Pool, authSvc, cfg))
 			api.With(limiters.PublicRead.Middleware, httpapi.PublicEdgeCache).Mount("/map", mapmod.Router(cfg, database.Pool, authSvc, mapSync, pulseHub))
 			api.With(limiters.API.Middleware).Mount("/personnel", personnel.Router(database.Pool, authSvc, hub.Presence))
-			api.With(limiters.Admin.Middleware).Mount("/settings", settings.Router(cfg, database.Pool, authSvc))
+			api.With(limiters.Admin.Middleware).Mount("/settings", settings.Router(cfg, database.Pool, authSvc, store))
 			api.With(limiters.PublicRead.Middleware, httpapi.PublicEdgeCache).Mount("/news", newsSvc.Router())
 			api.With(limiters.Files.Middleware).Mount("/files", filesSvc.Router())
 			api.With(limiters.Management.Middleware).Mount("/mgmt", management.Router(database.Pool, authSvc))
@@ -216,7 +246,7 @@ func main() {
 		MaxHeaderBytes:    64 << 10,
 	}
 
-	visitWorker := scheduler.Start(visits.Flush, 30*time.Second)
+	visitWorker := scheduler.Start(visits.Flush, 5*time.Second)
 	mapSync.StartWorker()
 
 	go func() {

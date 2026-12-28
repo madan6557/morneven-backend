@@ -9,7 +9,9 @@ RUN go mod download
 
 COPY cmd ./cmd
 COPY internal ./internal
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/morneven-backend ./cmd/server \
+ARG BUILD_VERSION=1.0.0-rc.1
+ARG BUILD_COMMIT_SHA=""
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.buildVersion=${BUILD_VERSION} -X main.buildCommitSHA=${BUILD_COMMIT_SHA}" -o /out/morneven-backend ./cmd/server \
  && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/sync-canon ./cmd/sync-canon
 
 FROM alpine:3.21 AS runtime

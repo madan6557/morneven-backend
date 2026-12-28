@@ -4,8 +4,10 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"io"
+	"log"
 	"math"
 	"net/http"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -246,12 +248,58 @@ func CORSMiddleware(allowOrigin func(string) bool) func(http.Handler) http.Handl
 	}
 }
 
+type edgeCacheResponseWriter struct {
+	http.ResponseWriter
+	wroteHeader bool
+}
+
+func (e *edgeCacheResponseWriter) WriteHeader(code int) {
+	if !e.wroteHeader {
+		e.wroteHeader = true
+		if code == http.StatusOK {
+			e.Header().Set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=120")
+			e.Header().Add("Vary", "Accept-Encoding")
+			e.Header().Add("Vary", "Origin")
+		}
+	}
+	e.ResponseWriter.WriteHeader(code)
+}
+
+func (e *edgeCacheResponseWriter) Write(b []byte) (int, error) {
+	if !e.wroteHeader {
+		e.WriteHeader(http.StatusOK)
+	}
+	return e.ResponseWriter.Write(b)
+}
+
+func (e *edgeCacheResponseWriter) Flush() {
+	if fl, ok := e.ResponseWriter.(http.Flusher); ok {
+		fl.Flush()
+	}
+}
+
+func (e *edgeCacheResponseWriter) Unwrap() http.ResponseWriter {
+	return e.ResponseWriter
+}
+
 func PublicEdgeCache(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet && r.Header.Get("Authorization") == "" && r.Header.Get("Cookie") == "" {
-			w.Header().Set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=120")
-			w.Header().Set("Vary", "Accept-Encoding, Origin")
+			next.ServeHTTP(&edgeCacheResponseWriter{ResponseWriter: w}, r)
+			return
 		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func Recoverer(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				log.Printf("http panic on %s %s: %v\n%s", r.Method, r.URL.Path, rec, debug.Stack())
+				Fail(w, http.StatusInternalServerError, "Internal server error", "INTERNAL_SERVER_ERROR")
+			}
+		}()
 		next.ServeHTTP(w, r)
 	})
 }
@@ -322,7 +370,7 @@ func CompressionMiddleware(next http.Handler) http.Handler {
 		gz.Reset(w)
 		grw := &gzipResponseWriter{ResponseWriter: w, gz: gz}
 		defer func() {
-			if !grw.bypass {
+			if grw.wroteHeader && !grw.bypass {
 				_ = gz.Close()
 			}
 			gz.Reset(io.Discard)

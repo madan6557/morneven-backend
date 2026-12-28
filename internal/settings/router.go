@@ -14,6 +14,7 @@ import (
 	"morneven.com/backend/internal/auth"
 	"morneven.com/backend/internal/config"
 	"morneven.com/backend/internal/httpapi"
+	"morneven.com/backend/internal/storage"
 )
 
 // AllModels mirrors all 64 models in prisma/schema.prisma for backup manifest validation and export.
@@ -76,7 +77,7 @@ func ExportAllTables(ctx context.Context, pool *pgxpool.Pool) (map[string]json.R
 	return out, nil
 }
 
-func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.Handler {
+func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service, store *storage.Service) http.Handler {
 	r := chi.NewRouter()
 
 	// Key-authenticated migration routes (no user JWT required)
@@ -301,7 +302,7 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 		pr.With(auth.Allow(auth.IsPL7Author)).Get("/extractions", func(w http.ResponseWriter, r *http.Request) {
 			u := auth.UserFromContext(r.Context())
 			rows, err := pool.Query(r.Context(), `
-				SELECT "id","mode","status","createdAt","completedAt","expiresAt","downloadName","error","progress"
+				SELECT "id","mode","autoDownload","status","createdAt","completedAt","expiresAt","downloadName","error","progress"
 				FROM "ExtractionJob" WHERE "createdBy"=$1 AND "expiresAt">now() ORDER BY "createdAt" DESC`, u.Username)
 			if err != nil {
 				httpapi.OK(w, []any{})
@@ -311,17 +312,23 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 			out := []map[string]any{}
 			for rows.Next() {
 				var id, mode, status string
+				var autoDownload bool
 				var cr, exp time.Time
 				var comp *time.Time
 				var dl, errMsg *string
 				var progRaw []byte
-				if rows.Scan(&id, &mode, &status, &cr, &comp, &exp, &dl, &errMsg, &progRaw) == nil {
+				if rows.Scan(&id, &mode, &autoDownload, &status, &cr, &comp, &exp, &dl, &errMsg, &progRaw) == nil {
 					var prog any
-					_ = json.Unmarshal(progRaw, &prog)
+					if len(progRaw) > 0 {
+						_ = json.Unmarshal(progRaw, &prog)
+					}
+					if prog == nil {
+						prog = map[string]any{"percent": 0, "stage": "queued", "message": "Queued"}
+					}
 					out = append(out, map[string]any{
-						"id": id, "mode": mode, "status": status, "createdAt": httpapi.FormatISO(cr),
-						"completedAt": httpapi.FormatISOPtr(comp), "expiresAt": httpapi.FormatISO(exp),
-						"downloadName": dl, "error": errMsg, "progress": prog,
+						"id": id, "mode": mode, "autoDownload": autoDownload, "status": status,
+						"createdAt": httpapi.FormatISO(cr), "completedAt": httpapi.FormatISOPtr(comp),
+						"expiresAt": httpapi.FormatISO(exp), "downloadName": dl, "error": errMsg, "progress": prog,
 					})
 				}
 			}
@@ -420,7 +427,27 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 		})
 
 		pr.With(auth.Allow(auth.IsPL7Author)).Get("/migrations", func(w http.ResponseWriter, r *http.Request) {
-			httpapi.OK(w, []any{})
+			u := auth.UserFromContext(r.Context())
+			rows, err := pool.Query(r.Context(), `
+				SELECT "id","metadata","createdAt"
+				FROM "AuditLog"
+				WHERE "actor"=$1 AND "action"='migration.job'
+				ORDER BY "createdAt" DESC`, u.Username)
+			if err != nil {
+				httpapi.OK(w, []any{})
+				return
+			}
+			defer rows.Close()
+			out := []map[string]any{}
+			for rows.Next() {
+				var id string
+				var metaRaw []byte
+				var cr time.Time
+				if rows.Scan(&id, &metaRaw, &cr) == nil {
+					out = append(out, serializeMigrationJob(id, metaRaw, cr))
+				}
+			}
+			httpapi.OK(w, out)
 		})
 		pr.With(auth.Allow(auth.IsPL7Author)).Post("/migrations", func(w http.ResponseWriter, r *http.Request) {
 			httpapi.Fail(w, http.StatusNotImplemented, "Remote migration runner pending", "NOT_IMPLEMENTED")
@@ -429,21 +456,94 @@ func Router(cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) http.
 			httpapi.Fail(w, http.StatusNotImplemented, "Backup restore runner pending", "NOT_IMPLEMENTED")
 		})
 		pr.With(auth.Allow(auth.IsPL7Author)).Get("/migrations/{id}", func(w http.ResponseWriter, r *http.Request) {
-			httpapi.Fail(w, http.StatusNotFound, "Migration job not found", "NOT_FOUND")
+			u := auth.UserFromContext(r.Context())
+			id := chi.URLParam(r, "id")
+			var metaRaw []byte
+			var cr time.Time
+			if err := pool.QueryRow(r.Context(), `
+				SELECT "metadata","createdAt"
+				FROM "AuditLog"
+				WHERE "id"=$1 AND "actor"=$2 AND "action"='migration.job'`, id, u.Username).Scan(&metaRaw, &cr); err != nil {
+				httpapi.Fail(w, http.StatusNotFound, "Migration job not found", "NOT_FOUND")
+				return
+			}
+			httpapi.OK(w, serializeMigrationJob(id, metaRaw, cr))
 		})
 		pr.With(auth.Allow(auth.IsPL7Author)).Get("/migrations/{id}/download", func(w http.ResponseWriter, r *http.Request) {
 			httpapi.Fail(w, http.StatusNotFound, "Migration report not found", "NOT_FOUND")
 		})
 
 		pr.With(auth.Allow(auth.HasPL7MaintenanceAccess)).Get("/storage-cleanup", func(w http.ResponseWriter, r *http.Request) {
-			httpapi.OK(w, map[string]any{"orphanedObjects": 0, "deletedObjects": 0, "deletedBytes": 0})
+			report, err := GetStorageCleanupReport(r.Context(), pool, store, cfg.LocalStorageBase)
+			if err != nil {
+				httpapi.Fail(w, http.StatusBadGateway, "Storage cleanup scan failed", "STORAGE_SCAN_FAILED")
+				return
+			}
+			httpapi.OK(w, report)
 		})
 		pr.With(auth.Allow(auth.HasPL7MaintenanceAccess)).Post("/storage-cleanup", func(w http.ResponseWriter, r *http.Request) {
-			httpapi.OK(w, map[string]any{"orphanedObjects": 0, "deletedObjects": 0, "deletedBytes": 0})
+			u := auth.UserFromContext(r.Context())
+			report, err := RunStorageCleanup(r.Context(), pool, store, cfg.LocalStorageBase)
+			if err != nil {
+				httpapi.Fail(w, http.StatusBadGateway, "Storage cleanup failed", "STORAGE_CLEANUP_FAILED")
+				return
+			}
+			meta, _ := json.Marshal(map[string]any{
+				"orphanedObjects": report.OrphanedObjects,
+				"deletedObjects":  report.DeletedObjects,
+				"deletedBytes":    report.DeletedBytes,
+			})
+			_, _ = pool.Exec(r.Context(), `
+				INSERT INTO "AuditLog" ("id","actor","action","entity","metadata","createdAt")
+				VALUES ($1,$2,'storage.cleanup.run','Storage',$3,now())`,
+				uuid.NewString(), u.Username, meta)
+			httpapi.OK(w, report)
 		})
 	})
 
 	return r
+}
+
+func serializeMigrationJob(id string, metaRaw []byte, createdAt time.Time) map[string]any {
+	meta := map[string]any{}
+	if len(metaRaw) > 0 {
+		_ = json.Unmarshal(metaRaw, &meta)
+	}
+	status := "processing"
+	if s, ok := meta["status"].(string); ok && s != "" {
+		status = s
+	}
+	targetURL, _ := meta["targetUrl"].(string)
+	progress := meta["progress"]
+	if progress == nil {
+		progress = map[string]any{"percent": 0, "stage": "queued", "message": "Queued"}
+	}
+	out := map[string]any{
+		"id":        id,
+		"status":    status,
+		"targetUrl": targetURL,
+		"createdAt": httpapi.FormatISO(createdAt),
+		"progress":  progress,
+	}
+	if s, ok := meta["completedAt"].(string); ok && s != "" {
+		out["completedAt"] = s
+	}
+	if s, ok := meta["downloadName"].(string); ok && s != "" {
+		out["downloadName"] = s
+	}
+	if s, ok := meta["artifactPath"].(string); ok && s != "" {
+		out["artifactPath"] = s
+	}
+	if s, ok := meta["error"].(string); ok && s != "" {
+		out["error"] = s
+	}
+	if v, ok := meta["summary"]; ok && v != nil {
+		out["summary"] = v
+	}
+	if v, ok := meta["verification"]; ok && v != nil {
+		out["verification"] = v
+	}
+	return out
 }
 
 func loadActiveCommandCenter(ctx context.Context, pool *pgxpool.Pool) map[string]any {
