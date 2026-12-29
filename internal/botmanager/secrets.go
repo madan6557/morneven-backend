@@ -20,7 +20,7 @@ const (
 	encryptedSecretFlag  = "__botManagerEncryptedSecret"
 	publicSecretFlag     = "__botManagerSecret"
 	runtimeSyncConfigKey = "__runtimeSync"
-	telegramMainTopicID  = "1"
+	telegramMainTopicID  = "main"
 )
 
 var (
@@ -637,40 +637,60 @@ func toInt(v any) (int, bool) {
 	}
 }
 
-func normalizeTelegramTopicID(v any) string {
-	switch t := v.(type) {
-	case string:
-		s := strings.TrimSpace(t)
-		if s == "" {
-			return telegramMainTopicID
+func asMapSlice(v any) []map[string]any {
+	switch arr := v.(type) {
+	case []map[string]any:
+		out := make([]map[string]any, 0, len(arr))
+		for _, item := range arr {
+			if item != nil {
+				out = append(out, asMap(item))
+			}
 		}
-		return s
-	case float64:
-		if t == 0 {
-			return telegramMainTopicID
+		return out
+	case []any:
+		out := make([]map[string]any, 0, len(arr))
+		for _, item := range arr {
+			if m, ok := item.(map[string]any); ok && m != nil {
+				out = append(out, asMap(m))
+			}
 		}
-		return fmt.Sprintf("%.0f", t)
-	case int:
-		if t == 0 {
-			return telegramMainTopicID
-		}
-		return fmt.Sprintf("%d", t)
+		return out
 	default:
+		return []map[string]any{}
+	}
+}
+
+func normalizeTelegramTopicID(v any) string {
+	var text string
+	switch t := v.(type) {
+	case nil:
+		return telegramMainTopicID
+	case string:
+		text = strings.TrimSpace(t)
+	case float64:
+		text = fmt.Sprintf("%.0f", t)
+	case int:
+		text = fmt.Sprintf("%d", t)
+	case int64:
+		text = fmt.Sprintf("%d", t)
+	case json.Number:
+		text = strings.TrimSpace(t.String())
+	default:
+		text = strings.TrimSpace(fmt.Sprint(v))
+	}
+	if text == "" || text == "0" || text == "1" || strings.EqualFold(text, telegramMainTopicID) {
 		return telegramMainTopicID
 	}
+	return text
 }
 
 func normalizeTelegramTopicLock(v any) map[string]any {
 	rec := asMap(v)
-	rawGroups, _ := rec["groups"].([]any)
+	rawGroups := asMapSlice(rec["groups"])
 	now := httpapi.FormatISO(time.Now().UTC())
 	groups := make([]map[string]any, 0, len(rawGroups))
 	hasRules := false
-	for _, g := range rawGroups {
-		gm, ok := g.(map[string]any)
-		if !ok {
-			continue
-		}
+	for _, gm := range rawGroups {
 		chatID := textVal(gm["chatId"], textVal(gm["chat_id"], ""))
 		if chatID == "" {
 			continue
@@ -683,18 +703,49 @@ func normalizeTelegramTopicLock(v any) map[string]any {
 		if b, ok := gm["allowMainTopic"].(bool); ok {
 			allowMain = b
 		}
-		var allowed []string
-		if rawAllowed, ok := gm["allowedTopicIds"].([]any); ok {
+		allowed := []string{}
+		allowedSet := make(map[string]bool)
+		appendAllowed := func(raw any) {
+			tid := normalizeTelegramTopicID(raw)
+			if tid == telegramMainTopicID || allowedSet[tid] {
+				return
+			}
+			allowedSet[tid] = true
+			allowed = append(allowed, tid)
+		}
+		switch rawAllowed := gm["allowedTopicIds"].(type) {
+		case []string:
 			for _, id := range rawAllowed {
-				allowed = append(allowed, normalizeTelegramTopicID(id))
+				appendAllowed(id)
+			}
+		case []any:
+			for _, id := range rawAllowed {
+				appendAllowed(id)
 			}
 		}
-		if allowed == nil {
-			allowed = []string{}
+		rawPrimaryVal := gm["primaryTopicId"]
+		if rawPrimaryVal == nil {
+			rawPrimaryVal = gm["primary_thread_id"]
 		}
-		primary := ""
-		if gm["primaryTopicId"] != nil {
-			primary = normalizeTelegramTopicID(gm["primaryTopicId"])
+		if rawPrimaryVal == nil {
+			rawPrimaryVal = gm["primaryTopic"]
+		}
+		rawPrimary := normalizeTelegramTopicID(rawPrimaryVal)
+		primaryAllowed := false
+		if rawPrimary == telegramMainTopicID {
+			primaryAllowed = allowMain
+		} else {
+			primaryAllowed = allowedSet[rawPrimary]
+		}
+		primary := rawPrimary
+		if !primaryAllowed {
+			if len(allowed) > 0 {
+				primary = allowed[0]
+			} else if allowMain {
+				primary = telegramMainTopicID
+			} else {
+				primary = ""
+			}
 		}
 		if !allowMain || len(allowed) > 0 || (primary != "" && primary != telegramMainTopicID) {
 			hasRules = true
@@ -719,14 +770,10 @@ func normalizeTelegramTopicLock(v any) map[string]any {
 
 func normalizeTelegramTopicRegistry(v any) map[string]any {
 	rec := asMap(v)
-	rawGroups, _ := rec["groups"].([]any)
+	rawGroups := asMapSlice(rec["groups"])
 	now := httpapi.FormatISO(time.Now().UTC())
 	groups := make([]map[string]any, 0, len(rawGroups))
-	for _, g := range rawGroups {
-		gm, ok := g.(map[string]any)
-		if !ok {
-			continue
-		}
+	for _, gm := range rawGroups {
 		chatID := textVal(gm["chatId"], textVal(gm["chat_id"], ""))
 		if chatID == "" {
 			continue
@@ -740,13 +787,9 @@ func normalizeTelegramTopicRegistry(v any) map[string]any {
 			source = "manual"
 		}
 		lastSeen := textVal(gm["lastSeenAt"], now)
-		rawTopics, _ := gm["topics"].([]any)
+		rawTopics := asMapSlice(gm["topics"])
 		topics := make([]map[string]any, 0, len(rawTopics))
-		for _, t := range rawTopics {
-			tm, ok := t.(map[string]any)
-			if !ok {
-				continue
-			}
+		for _, tm := range rawTopics {
 			tid := tm["messageThreadId"]
 			if tid == nil {
 				tid = tm["message_thread_id"]

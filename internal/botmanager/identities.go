@@ -696,16 +696,19 @@ func mountIdentityRoutes(pr chi.Router, cfg *config.Config, pool *pgxpool.Pool, 
 			httpapi.Fail(w, http.StatusNotFound, "Bot personality not found", "NOT_FOUND")
 			return
 		}
-		var body struct {
-			TopicLock map[string]any `json:"topicLock"`
-		}
+		var body map[string]any
 		if err := httpapi.DecodeJSON(r, &body); err != nil {
 			httpapi.Fail(w, http.StatusUnprocessableEntity, "Validation failed", "VALIDATION_ERROR")
 			return
 		}
-		tg := asMap(asMap(normalizeChannelConfigAliases(ident.Channels))["telegram"])
-		tg["topicLock"] = normalizeTelegramTopicLock(body.TopicLock)
+		rawLock := body
+		if nested, ok := body["topicLock"]; ok && nested != nil {
+			rawLock = asMap(nested)
+		}
 		nextChannels := asMap(ident.Channels)
+		tg := asMap(asMap(normalizeChannelConfigAliases(ident.Channels))["telegram"])
+		tg["topicLock"] = normalizeTelegramTopicLock(rawLock)
+		tg["topicRegistry"] = normalizeTelegramTopicRegistry(tg["topicRegistry"])
 		nextChannels["telegram"] = tg
 		chJSON, _ := json.Marshal(nextChannels)
 		_, _ = pool.Exec(r.Context(), `UPDATE "BotManagerIdentity" SET "channels"=$2,"updatedBy"=$3,"updatedAt"=now() WHERE "id"=$1`, id, chJSON, u.Username)
@@ -764,6 +767,7 @@ func mountIdentityRoutes(pr chi.Router, cfg *config.Config, pool *pgxpool.Pool, 
 		}
 		tg := asMap(asMap(normalizeChannelConfigAliases(ident.Channels))["telegram"])
 		tg["topicRegistry"] = mergeTelegramTopicRegistry(tg["topicRegistry"], incoming)
+		tg["topicLock"] = normalizeTelegramTopicLock(tg["topicLock"])
 		nextChannels := asMap(ident.Channels)
 		nextChannels["telegram"] = tg
 		chJSON, _ := json.Marshal(nextChannels)
